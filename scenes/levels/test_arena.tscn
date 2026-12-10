@@ -1,0 +1,1030 @@
+[gd_scene format=3 uid="uid://7mtfw3vd6agg"]
+
+[ext_resource type="Material" path="res://assets/materials/arena_ground.tres" id="1_ground"]
+[ext_resource type="PackedScene" path="res://scenes/levels/graybox_house.tscn" id="2_house"]
+[ext_resource type="PackedScene" path="res://scenes/levels/graybox_bollard.tscn" id="3_bollard"]
+
+[sub_resource type="Environment" id="ArenaEnvironment"]
+background_mode = 1
+background_color = Color(0.13, 0.16, 0.18, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.81, 0.86, 0.92, 1)
+ambient_light_energy = 0.48
+
+[sub_resource type="PlaneMesh" id="GroundMesh"]
+material = ExtResource("1_ground")
+size = Vector2(1000, 1000)
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(1000, 2, 1000)
+
+[sub_resource type="StandardMaterial3D" id="Perimeter"]
+albedo_color = Color(0.69, 0.56, 0.39, 1)
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="FlightPaint"]
+albedo_color = Color(0.84, 0.75, 0.51, 1)
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="TownPaint"]
+albedo_color = Color(0.7, 0.7, 0.63, 1)
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="AltitudePaint"]
+albedo_color = Color(0.5, 0.7, 0.75, 1)
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="CoursePaint"]
+albedo_color = Color(0.76, 0.58, 0.44, 1)
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="Asphalt"]
+albedo_color = Color(0.27, 0.31, 0.33, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StreetPaint"]
+albedo_color = Color(0.59, 0.59, 0.51, 1)
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="Shop"]
+albedo_color = Color(0.74, 0.68, 0.58, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Apartment"]
+albedo_color = Color(0.62, 0.64, 0.64, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Tower"]
+albedo_color = Color(0.49, 0.57, 0.62, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Altitude"]
+albedo_color = Color(0.43, 0.65, 0.71, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Course"]
+albedo_color = Color(0.64, 0.49, 0.38, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="Plane_Perimeter_1000_3"]
+material = SubResource("Perimeter")
+size = Vector2(1000, 3)
+
+[sub_resource type="PlaneMesh" id="Plane_Perimeter_3_994"]
+material = SubResource("Perimeter")
+size = Vector2(3, 994)
+
+[sub_resource type="PlaneMesh" id="Plane_FlightPaint_150_1p25"]
+material = SubResource("FlightPaint")
+size = Vector2(150, 1.25)
+
+[sub_resource type="PlaneMesh" id="Plane_FlightPaint_1p25_147p5"]
+material = SubResource("FlightPaint")
+size = Vector2(1.25, 147.5)
+
+[sub_resource type="PlaneMesh" id="Plane_FlightPaint_30_1p25"]
+material = SubResource("FlightPaint")
+size = Vector2(30, 1.25)
+
+[sub_resource type="PlaneMesh" id="Plane_FlightPaint_1p25_27p5"]
+material = SubResource("FlightPaint")
+size = Vector2(1.25, 27.5)
+
+[sub_resource type="PlaneMesh" id="Plane_FlightPaint_1p8_15"]
+material = SubResource("FlightPaint")
+size = Vector2(1.8, 15)
+
+[sub_resource type="PlaneMesh" id="Plane_FlightPaint_6p2_1p8"]
+material = SubResource("FlightPaint")
+size = Vector2(6.2, 1.8)
+
+[sub_resource type="PlaneMesh" id="Plane_FlightPaint_0p9_6"]
+material = SubResource("FlightPaint")
+size = Vector2(0.9, 6)
+
+[sub_resource type="PlaneMesh" id="Plane_TownPaint_150_1p25"]
+material = SubResource("TownPaint")
+size = Vector2(150, 1.25)
+
+[sub_resource type="PlaneMesh" id="Plane_TownPaint_1p25_147p5"]
+material = SubResource("TownPaint")
+size = Vector2(1.25, 147.5)
+
+[sub_resource type="PlaneMesh" id="Plane_Asphalt_18_150"]
+material = SubResource("Asphalt")
+size = Vector2(18, 150)
+
+[sub_resource type="PlaneMesh" id="Plane_StreetPaint_0p55_5"]
+material = SubResource("StreetPaint")
+size = Vector2(0.55, 5)
+
+[sub_resource type="PlaneMesh" id="Plane_Asphalt_42_18"]
+material = SubResource("Asphalt")
+size = Vector2(42, 18)
+
+[sub_resource type="PlaneMesh" id="Plane_Asphalt_30p5_18"]
+material = SubResource("Asphalt")
+size = Vector2(30.5, 18)
+
+[sub_resource type="PlaneMesh" id="Plane_Asphalt_41p5_18"]
+material = SubResource("Asphalt")
+size = Vector2(41.5, 18)
+
+[sub_resource type="PlaneMesh" id="Plane_StreetPaint_5_0p55"]
+material = SubResource("StreetPaint")
+size = Vector2(5, 0.55)
+
+[sub_resource type="BoxMesh" id="Mesh_Shop_26_12_24"]
+material = SubResource("Shop")
+size = Vector3(26, 12, 24)
+
+[sub_resource type="BoxShape3D" id="Shape_Shop_26_12_24"]
+size = Vector3(26, 12, 24)
+
+[sub_resource type="BoxMesh" id="Mesh_Tower_30_52_26"]
+material = SubResource("Tower")
+size = Vector3(30, 52, 26)
+
+[sub_resource type="BoxShape3D" id="Shape_Tower_30_52_26"]
+size = Vector3(30, 52, 26)
+
+[sub_resource type="BoxMesh" id="Mesh_Apartment_26_24_28"]
+material = SubResource("Apartment")
+size = Vector3(26, 24, 28)
+
+[sub_resource type="BoxShape3D" id="Shape_Apartment_26_24_28"]
+size = Vector3(26, 24, 28)
+
+[sub_resource type="BoxMesh" id="Mesh_Shop_30_14_30"]
+material = SubResource("Shop")
+size = Vector3(30, 14, 30)
+
+[sub_resource type="BoxShape3D" id="Shape_Shop_30_14_30"]
+size = Vector3(30, 14, 30)
+
+[sub_resource type="BoxMesh" id="Mesh_Tower_28_42_28"]
+material = SubResource("Tower")
+size = Vector3(28, 42, 28)
+
+[sub_resource type="BoxShape3D" id="Shape_Tower_28_42_28"]
+size = Vector3(28, 42, 28)
+
+[sub_resource type="BoxMesh" id="Mesh_Apartment_28_28_26"]
+material = SubResource("Apartment")
+size = Vector3(28, 28, 26)
+
+[sub_resource type="BoxShape3D" id="Shape_Apartment_28_28_26"]
+size = Vector3(28, 28, 26)
+
+[sub_resource type="PlaneMesh" id="Plane_AltitudePaint_150_1p25"]
+material = SubResource("AltitudePaint")
+size = Vector2(150, 1.25)
+
+[sub_resource type="PlaneMesh" id="Plane_AltitudePaint_1p25_147p5"]
+material = SubResource("AltitudePaint")
+size = Vector2(1.25, 147.5)
+
+[sub_resource type="PlaneMesh" id="Plane_AltitudePaint_136_0p65"]
+material = SubResource("AltitudePaint")
+size = Vector2(136, 0.65)
+
+[sub_resource type="BoxMesh" id="Mesh_Altitude_10_3_14"]
+material = SubResource("Altitude")
+size = Vector3(10, 3, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_Altitude_10_3_14"]
+size = Vector3(10, 3, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_Altitude_10_6_14"]
+material = SubResource("Altitude")
+size = Vector3(10, 6, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_Altitude_10_6_14"]
+size = Vector3(10, 6, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_Altitude_10_12_14"]
+material = SubResource("Altitude")
+size = Vector3(10, 12, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_Altitude_10_12_14"]
+size = Vector3(10, 12, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_Altitude_10_20_14"]
+material = SubResource("Altitude")
+size = Vector3(10, 20, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_Altitude_10_20_14"]
+size = Vector3(10, 20, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_Altitude_10_30_14"]
+material = SubResource("Altitude")
+size = Vector3(10, 30, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_Altitude_10_30_14"]
+size = Vector3(10, 30, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_Altitude_10_45_14"]
+material = SubResource("Altitude")
+size = Vector3(10, 45, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_Altitude_10_45_14"]
+size = Vector3(10, 45, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_Altitude_10_60_14"]
+material = SubResource("Altitude")
+size = Vector3(10, 60, 14)
+
+[sub_resource type="BoxShape3D" id="Shape_Altitude_10_60_14"]
+size = Vector3(10, 60, 14)
+
+[sub_resource type="PlaneMesh" id="Plane_CoursePaint_150_1p25"]
+material = SubResource("CoursePaint")
+size = Vector2(150, 1.25)
+
+[sub_resource type="PlaneMesh" id="Plane_CoursePaint_1p25_147p5"]
+material = SubResource("CoursePaint")
+size = Vector2(1.25, 147.5)
+
+[sub_resource type="BoxMesh" id="Mesh_Course_8_18_148"]
+material = SubResource("Course")
+size = Vector3(8, 18, 148)
+
+[sub_resource type="BoxShape3D" id="Shape_Course_8_18_148"]
+size = Vector3(8, 18, 148)
+
+[sub_resource type="BoxMesh" id="Mesh_Course_40_8_10"]
+material = SubResource("Course")
+size = Vector3(40, 8, 10)
+
+[sub_resource type="BoxShape3D" id="Shape_Course_40_8_10"]
+size = Vector3(40, 8, 10)
+
+[sub_resource type="BoxMesh" id="Mesh_Course_66_14_9"]
+material = SubResource("Course")
+size = Vector3(66, 14, 9)
+
+[sub_resource type="BoxShape3D" id="Shape_Course_66_14_9"]
+size = Vector3(66, 14, 9)
+
+[node name="TestArena" type="Node3D" unique_id=617967026]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("ArenaEnvironment")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.907571, -0.628319, 0)
+light_energy = 0.80
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 1050.0
+
+[node name="Terrain" type="Node3D" parent="."]
+
+[node name="Ground" type="StaticBody3D" parent="Terrain"]
+
+[node name="Surface" type="MeshInstance3D" parent="Terrain/Ground"]
+cast_shadow = 0
+mesh = SubResource("GroundMesh")
+
+[node name="Collider" type="CollisionShape3D" parent="Terrain/Ground"]
+position = Vector3(0, -1, 0)
+shape = SubResource("GroundShape")
+
+[node name="Perimeter" type="Node3D" parent="Terrain"]
+
+[node name="North" type="MeshInstance3D" parent="Terrain/Perimeter"]
+position = Vector3(0, 0.028, -498.5)
+cast_shadow = 0
+mesh = SubResource("Plane_Perimeter_1000_3")
+
+[node name="South" type="MeshInstance3D" parent="Terrain/Perimeter"]
+position = Vector3(0, 0.028, 498.5)
+cast_shadow = 0
+mesh = SubResource("Plane_Perimeter_1000_3")
+
+[node name="West" type="MeshInstance3D" parent="Terrain/Perimeter"]
+position = Vector3(-498.5, 0.028, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_Perimeter_3_994")
+
+[node name="East" type="MeshInstance3D" parent="Terrain/Perimeter"]
+position = Vector3(498.5, 0.028, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_Perimeter_3_994")
+
+[node name="TestZones" type="Node3D" parent="."]
+
+[node name="OpenFlightZone" type="Node3D" parent="TestZones"]
+position = Vector3(-240, 0, -245)
+
+[node name="ZoneOutline" type="Node3D" parent="TestZones/OpenFlightZone"]
+
+[node name="North" type="MeshInstance3D" parent="TestZones/OpenFlightZone/ZoneOutline"]
+position = Vector3(0, 0.046, -74.375)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_150_1p25")
+
+[node name="South" type="MeshInstance3D" parent="TestZones/OpenFlightZone/ZoneOutline"]
+position = Vector3(0, 0.046, 74.375)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_150_1p25")
+
+[node name="West" type="MeshInstance3D" parent="TestZones/OpenFlightZone/ZoneOutline"]
+position = Vector3(-74.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_1p25_147p5")
+
+[node name="East" type="MeshInstance3D" parent="TestZones/OpenFlightZone/ZoneOutline"]
+position = Vector3(74.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_1p25_147p5")
+
+[node name="ZoneCaption" type="Label3D" parent="TestZones/OpenFlightZone"]
+position = Vector3(0, 0.09, 87)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.25
+double_sided = false
+modulate = Color(0.84, 0.75, 0.51, 1)
+text = "OPEN FLIGHT"
+font_size = 64
+outline_size = 0
+
+[node name="StartingMark" type="Node3D" parent="TestZones/OpenFlightZone"]
+
+[node name="North" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, -14.375)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_30_1p25")
+
+[node name="South" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, 14.375)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_30_1p25")
+
+[node name="West" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(-14.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_1p25_27p5")
+
+[node name="East" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(14.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_1p25_27p5")
+
+[node name="LeftStroke" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(-4, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_1p8_15")
+
+[node name="RightStroke" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(4, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_1p8_15")
+
+[node name="Crossbar" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_6p2_1p8")
+
+[node name="ApproachNorth54" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, -54)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_0p9_6")
+
+[node name="ApproachNorth40" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, -40)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_0p9_6")
+
+[node name="ApproachNorth26" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, -26)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_0p9_6")
+
+[node name="ApproachSouth26" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, 26)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_0p9_6")
+
+[node name="ApproachSouth40" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, 40)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_0p9_6")
+
+[node name="ApproachSouth54" type="MeshInstance3D" parent="TestZones/OpenFlightZone/StartingMark"]
+position = Vector3(0, 0.046, 54)
+cast_shadow = 0
+mesh = SubResource("Plane_FlightPaint_0p9_6")
+
+[node name="UrbanZone" type="Node3D" parent="TestZones"]
+position = Vector3(240, 0, -245)
+
+[node name="ZoneOutline" type="Node3D" parent="TestZones/UrbanZone"]
+
+[node name="North" type="MeshInstance3D" parent="TestZones/UrbanZone/ZoneOutline"]
+position = Vector3(0, 0.046, -74.375)
+cast_shadow = 0
+mesh = SubResource("Plane_TownPaint_150_1p25")
+
+[node name="South" type="MeshInstance3D" parent="TestZones/UrbanZone/ZoneOutline"]
+position = Vector3(0, 0.046, 74.375)
+cast_shadow = 0
+mesh = SubResource("Plane_TownPaint_150_1p25")
+
+[node name="West" type="MeshInstance3D" parent="TestZones/UrbanZone/ZoneOutline"]
+position = Vector3(-74.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_TownPaint_1p25_147p5")
+
+[node name="East" type="MeshInstance3D" parent="TestZones/UrbanZone/ZoneOutline"]
+position = Vector3(74.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_TownPaint_1p25_147p5")
+
+[node name="ZoneCaption" type="Label3D" parent="TestZones/UrbanZone"]
+position = Vector3(0, 0.09, 87)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.25
+double_sided = false
+modulate = Color(0.7, 0.7, 0.63, 1)
+text = "URBAN"
+font_size = 64
+outline_size = 0
+
+[node name="Streets" type="Node3D" parent="TestZones/UrbanZone"]
+
+[node name="NorthSouthWest" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.018, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_Asphalt_18_150")
+
+[node name="DashWestN66" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.05, -66)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashWestN54" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.05, -54)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashWestN42" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.05, -42)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashWestN6" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.05, -6)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashWestS6" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.05, 6)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashWestS42" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.05, 42)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashWestS54" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.05, 54)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashWestS66" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-24, 0.05, 66)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="NorthSouthEast" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.018, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_Asphalt_18_150")
+
+[node name="DashEastN66" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.05, -66)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashEastN54" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.05, -54)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashEastN42" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.05, -42)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashEastN6" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.05, -6)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashEastS6" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.05, 6)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashEastS42" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.05, 42)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashEastS54" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.05, 54)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="DashEastS66" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(24.5, 0.05, 66)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_0p55_5")
+
+[node name="EastWestNorthWest" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-54, 0.018, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_Asphalt_42_18")
+
+[node name="EastWestNorthCenter" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(0.25, 0.018, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_Asphalt_30p5_18")
+
+[node name="EastWestNorthEast" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(54.25, 0.018, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_Asphalt_41p5_18")
+
+[node name="DashNorthW65" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-65, 0.05, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashNorthW53" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-53, 0.05, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashNorthW41" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-41, 0.05, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashNorthE0" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(0, 0.05, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashNorthE41" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(41, 0.05, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashNorthE53" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(53, 0.05, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashNorthE65" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(65, 0.05, -23.5)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="EastWestSouthWest" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-54, 0.018, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_Asphalt_42_18")
+
+[node name="EastWestSouthCenter" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(0.25, 0.018, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_Asphalt_30p5_18")
+
+[node name="EastWestSouthEast" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(54.25, 0.018, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_Asphalt_41p5_18")
+
+[node name="DashSouthW65" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-65, 0.05, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashSouthW53" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-53, 0.05, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashSouthW41" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(-41, 0.05, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashSouthE0" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(0, 0.05, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashSouthE41" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(41, 0.05, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashSouthE53" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(53, 0.05, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="DashSouthE65" type="MeshInstance3D" parent="TestZones/UrbanZone/Streets"]
+position = Vector3(65, 0.05, 25)
+cast_shadow = 0
+mesh = SubResource("Plane_StreetPaint_5_0p55")
+
+[node name="RowHouseNW" parent="TestZones/UrbanZone" instance=ExtResource("2_house")]
+position = Vector3(-48, 0, -48)
+
+[node name="RowHouseSW" parent="TestZones/UrbanZone" instance=ExtResource("2_house")]
+position = Vector3(-48, 0, 49)
+
+[node name="RowHouseSE" parent="TestZones/UrbanZone" instance=ExtResource("2_house")]
+position = Vector3(49, 0, 49)
+
+[node name="MarketNorth" type="StaticBody3D" parent="TestZones/UrbanZone"]
+position = Vector3(0, 0, -48)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/UrbanZone/MarketNorth"]
+position = Vector3(0, 6, 0)
+mesh = SubResource("Mesh_Shop_26_12_24")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/UrbanZone/MarketNorth"]
+position = Vector3(0, 6, 0)
+shape = SubResource("Shape_Shop_26_12_24")
+
+[node name="TowerNortheast" type="StaticBody3D" parent="TestZones/UrbanZone"]
+position = Vector3(49, 0, -48)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/UrbanZone/TowerNortheast"]
+position = Vector3(0, 26, 0)
+mesh = SubResource("Mesh_Tower_30_52_26")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/UrbanZone/TowerNortheast"]
+position = Vector3(0, 26, 0)
+shape = SubResource("Shape_Tower_30_52_26")
+
+[node name="ApartmentsWest" type="StaticBody3D" parent="TestZones/UrbanZone"]
+position = Vector3(-48, 0, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/UrbanZone/ApartmentsWest"]
+position = Vector3(0, 12, 0)
+mesh = SubResource("Mesh_Apartment_26_24_28")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/UrbanZone/ApartmentsWest"]
+position = Vector3(0, 12, 0)
+shape = SubResource("Shape_Apartment_26_24_28")
+
+[node name="CornerShop" type="StaticBody3D" parent="TestZones/UrbanZone"]
+position = Vector3(0, 0, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/UrbanZone/CornerShop"]
+position = Vector3(0, 7, 0)
+mesh = SubResource("Mesh_Shop_30_14_30")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/UrbanZone/CornerShop"]
+position = Vector3(0, 7, 0)
+shape = SubResource("Shape_Shop_30_14_30")
+
+[node name="TowerEast" type="StaticBody3D" parent="TestZones/UrbanZone"]
+position = Vector3(49, 0, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/UrbanZone/TowerEast"]
+position = Vector3(0, 21, 0)
+mesh = SubResource("Mesh_Tower_28_42_28")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/UrbanZone/TowerEast"]
+position = Vector3(0, 21, 0)
+shape = SubResource("Shape_Tower_28_42_28")
+
+[node name="ApartmentsSouth" type="StaticBody3D" parent="TestZones/UrbanZone"]
+position = Vector3(0, 0, 49)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/UrbanZone/ApartmentsSouth"]
+position = Vector3(0, 14, 0)
+mesh = SubResource("Mesh_Apartment_28_28_26")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/UrbanZone/ApartmentsSouth"]
+position = Vector3(0, 14, 0)
+shape = SubResource("Shape_Apartment_28_28_26")
+
+[node name="AltitudeTestZone" type="Node3D" parent="TestZones"]
+position = Vector3(-240, 0, 235)
+
+[node name="ZoneOutline" type="Node3D" parent="TestZones/AltitudeTestZone"]
+
+[node name="North" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/ZoneOutline"]
+position = Vector3(0, 0.046, -74.375)
+cast_shadow = 0
+mesh = SubResource("Plane_AltitudePaint_150_1p25")
+
+[node name="South" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/ZoneOutline"]
+position = Vector3(0, 0.046, 74.375)
+cast_shadow = 0
+mesh = SubResource("Plane_AltitudePaint_150_1p25")
+
+[node name="West" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/ZoneOutline"]
+position = Vector3(-74.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_AltitudePaint_1p25_147p5")
+
+[node name="East" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/ZoneOutline"]
+position = Vector3(74.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_AltitudePaint_1p25_147p5")
+
+[node name="ZoneCaption" type="Label3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(0, 0.09, 87)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.25
+double_sided = false
+modulate = Color(0.5, 0.7, 0.75, 1)
+text = "ALTITUDE"
+font_size = 64
+outline_size = 0
+
+[node name="ReferenceLine" type="MeshInstance3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(0, 0.047, 13)
+cast_shadow = 0
+mesh = SubResource("Plane_AltitudePaint_136_0p65")
+
+[node name="Height3m" type="StaticBody3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(-60, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/Height3m"]
+position = Vector3(0, 1.5, 0)
+mesh = SubResource("Mesh_Altitude_10_3_14")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/AltitudeTestZone/Height3m"]
+position = Vector3(0, 1.5, 0)
+shape = SubResource("Shape_Altitude_10_3_14")
+
+[node name="Mark3m" type="Label3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(-60, 0.09, 23)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.105
+double_sided = false
+modulate = Color(0.5, 0.7, 0.75, 1)
+text = "3 m"
+font_size = 64
+outline_size = 0
+
+[node name="Height6m" type="StaticBody3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(-40, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/Height6m"]
+position = Vector3(0, 3, 0)
+mesh = SubResource("Mesh_Altitude_10_6_14")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/AltitudeTestZone/Height6m"]
+position = Vector3(0, 3, 0)
+shape = SubResource("Shape_Altitude_10_6_14")
+
+[node name="Mark6m" type="Label3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(-40, 0.09, 23)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.105
+double_sided = false
+modulate = Color(0.5, 0.7, 0.75, 1)
+text = "6 m"
+font_size = 64
+outline_size = 0
+
+[node name="Height12m" type="StaticBody3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(-20, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/Height12m"]
+position = Vector3(0, 6, 0)
+mesh = SubResource("Mesh_Altitude_10_12_14")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/AltitudeTestZone/Height12m"]
+position = Vector3(0, 6, 0)
+shape = SubResource("Shape_Altitude_10_12_14")
+
+[node name="Mark12m" type="Label3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(-20, 0.09, 23)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.105
+double_sided = false
+modulate = Color(0.5, 0.7, 0.75, 1)
+text = "12 m"
+font_size = 64
+outline_size = 0
+
+[node name="Height20m" type="StaticBody3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(0, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/Height20m"]
+position = Vector3(0, 10, 0)
+mesh = SubResource("Mesh_Altitude_10_20_14")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/AltitudeTestZone/Height20m"]
+position = Vector3(0, 10, 0)
+shape = SubResource("Shape_Altitude_10_20_14")
+
+[node name="Mark20m" type="Label3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(0, 0.09, 23)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.105
+double_sided = false
+modulate = Color(0.5, 0.7, 0.75, 1)
+text = "20 m"
+font_size = 64
+outline_size = 0
+
+[node name="Height30m" type="StaticBody3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(20, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/Height30m"]
+position = Vector3(0, 15, 0)
+mesh = SubResource("Mesh_Altitude_10_30_14")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/AltitudeTestZone/Height30m"]
+position = Vector3(0, 15, 0)
+shape = SubResource("Shape_Altitude_10_30_14")
+
+[node name="Mark30m" type="Label3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(20, 0.09, 23)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.105
+double_sided = false
+modulate = Color(0.5, 0.7, 0.75, 1)
+text = "30 m"
+font_size = 64
+outline_size = 0
+
+[node name="Height45m" type="StaticBody3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(40, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/Height45m"]
+position = Vector3(0, 22.5, 0)
+mesh = SubResource("Mesh_Altitude_10_45_14")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/AltitudeTestZone/Height45m"]
+position = Vector3(0, 22.5, 0)
+shape = SubResource("Shape_Altitude_10_45_14")
+
+[node name="Mark45m" type="Label3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(40, 0.09, 23)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.105
+double_sided = false
+modulate = Color(0.5, 0.7, 0.75, 1)
+text = "45 m"
+font_size = 64
+outline_size = 0
+
+[node name="Height60m" type="StaticBody3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(60, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/AltitudeTestZone/Height60m"]
+position = Vector3(0, 30, 0)
+mesh = SubResource("Mesh_Altitude_10_60_14")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/AltitudeTestZone/Height60m"]
+position = Vector3(0, 30, 0)
+shape = SubResource("Shape_Altitude_10_60_14")
+
+[node name="Mark60m" type="Label3D" parent="TestZones/AltitudeTestZone"]
+position = Vector3(60, 0.09, 23)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.105
+double_sided = false
+modulate = Color(0.5, 0.7, 0.75, 1)
+text = "60 m"
+font_size = 64
+outline_size = 0
+
+[node name="ObstacleCourse" type="Node3D" parent="TestZones"]
+position = Vector3(240, 0, 235)
+
+[node name="ZoneOutline" type="Node3D" parent="TestZones/ObstacleCourse"]
+
+[node name="North" type="MeshInstance3D" parent="TestZones/ObstacleCourse/ZoneOutline"]
+position = Vector3(0, 0.046, -74.375)
+cast_shadow = 0
+mesh = SubResource("Plane_CoursePaint_150_1p25")
+
+[node name="South" type="MeshInstance3D" parent="TestZones/ObstacleCourse/ZoneOutline"]
+position = Vector3(0, 0.046, 74.375)
+cast_shadow = 0
+mesh = SubResource("Plane_CoursePaint_150_1p25")
+
+[node name="West" type="MeshInstance3D" parent="TestZones/ObstacleCourse/ZoneOutline"]
+position = Vector3(-74.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_CoursePaint_1p25_147p5")
+
+[node name="East" type="MeshInstance3D" parent="TestZones/ObstacleCourse/ZoneOutline"]
+position = Vector3(74.375, 0.046, 0)
+cast_shadow = 0
+mesh = SubResource("Plane_CoursePaint_1p25_147p5")
+
+[node name="ZoneCaption" type="Label3D" parent="TestZones/ObstacleCourse"]
+position = Vector3(0, 0.09, 87)
+rotation = Vector3(-1.5707963, 0, 0)
+pixel_size = 0.25
+double_sided = false
+modulate = Color(0.76, 0.58, 0.44, 1)
+text = "OBSTACLES"
+font_size = 64
+outline_size = 0
+
+[node name="WestWall" type="StaticBody3D" parent="TestZones/ObstacleCourse"]
+position = Vector3(-60, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/ObstacleCourse/WestWall"]
+position = Vector3(0, 9, 0)
+mesh = SubResource("Mesh_Course_8_18_148")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/ObstacleCourse/WestWall"]
+position = Vector3(0, 9, 0)
+shape = SubResource("Shape_Course_8_18_148")
+
+[node name="EastWall" type="StaticBody3D" parent="TestZones/ObstacleCourse"]
+position = Vector3(60, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/ObstacleCourse/EastWall"]
+position = Vector3(0, 9, 0)
+mesh = SubResource("Mesh_Course_8_18_148")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/ObstacleCourse/EastWall"]
+position = Vector3(0, 9, 0)
+shape = SubResource("Shape_Course_8_18_148")
+
+[node name="WestGate" type="StaticBody3D" parent="TestZones/ObstacleCourse"]
+position = Vector3(-36, 0, -48)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/ObstacleCourse/WestGate"]
+position = Vector3(0, 4, 0)
+mesh = SubResource("Mesh_Course_40_8_10")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/ObstacleCourse/WestGate"]
+position = Vector3(0, 4, 0)
+shape = SubResource("Shape_Course_40_8_10")
+
+[node name="EastGate" type="StaticBody3D" parent="TestZones/ObstacleCourse"]
+position = Vector3(36, 0, -48)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/ObstacleCourse/EastGate"]
+position = Vector3(0, 4, 0)
+mesh = SubResource("Mesh_Course_40_8_10")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/ObstacleCourse/EastGate"]
+position = Vector3(0, 4, 0)
+shape = SubResource("Shape_Course_40_8_10")
+
+[node name="WestOffsetWall" type="StaticBody3D" parent="TestZones/ObstacleCourse"]
+position = Vector3(-23, 0, -4)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/ObstacleCourse/WestOffsetWall"]
+position = Vector3(0, 7, 0)
+mesh = SubResource("Mesh_Course_66_14_9")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/ObstacleCourse/WestOffsetWall"]
+position = Vector3(0, 7, 0)
+shape = SubResource("Shape_Course_66_14_9")
+
+[node name="EastOffsetWall" type="StaticBody3D" parent="TestZones/ObstacleCourse"]
+position = Vector3(23, 0, 34)
+
+[node name="Mesh" type="MeshInstance3D" parent="TestZones/ObstacleCourse/EastOffsetWall"]
+position = Vector3(0, 7, 0)
+mesh = SubResource("Mesh_Course_66_14_9")
+
+[node name="Collider" type="CollisionShape3D" parent="TestZones/ObstacleCourse/EastOffsetWall"]
+position = Vector3(0, 7, 0)
+shape = SubResource("Shape_Course_66_14_9")
+
+[node name="ExitBollardWest" parent="TestZones/ObstacleCourse" instance=ExtResource("3_bollard")]
+position = Vector3(-32, 0, 65)
+
+[node name="ExitBollardCenter" parent="TestZones/ObstacleCourse" instance=ExtResource("3_bollard")]
+position = Vector3(0, 0, 65)
+
+[node name="ExitBollardEast" parent="TestZones/ObstacleCourse" instance=ExtResource("3_bollard")]
+position = Vector3(32, 0, 65)
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="PlayerSpawn" type="Marker3D" parent="SpawnPoints"]
+position = Vector3(-240, 0, -245)
+
+[node name="AlternateSpawn01" type="Marker3D" parent="SpawnPoints"]
+position = Vector3(0, 0, -350)
+
+[node name="AlternateSpawn02" type="Marker3D" parent="SpawnPoints"]
+position = Vector3(-330, 0, 15)
+
+[node name="AlternateSpawn03" type="Marker3D" parent="SpawnPoints"]
+position = Vector3(325, 0, 15)

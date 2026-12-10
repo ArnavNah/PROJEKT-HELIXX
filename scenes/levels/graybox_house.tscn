@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Finish"]
+albedo_color = Color(0.74, 0.73, 0.67, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Visual"]
+material = SubResource("Finish")
+size = Vector3(22, 6, 16)
+
+[sub_resource type="BoxShape3D" id="Collision"]
+size = Vector3(22, 6, 16)
+
+[node name="GrayboxHouse" type="StaticBody3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3, 0)
+mesh = SubResource("Visual")
+
+[node name="Collider" type="CollisionShape3D" parent="."]
+position = Vector3(0, 3, 0)
+shape = SubResource("Collision")

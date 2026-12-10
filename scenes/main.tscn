@@ -1,3 +1,15 @@
 [gd_scene format=3 uid="uid://jul8t8o6cec3"]
 
+[ext_resource type="PackedScene" uid="uid://7mtfw3vd6agg" path="res://scenes/levels/test_arena.tscn" id="1_o5qli"]
+
 [node name="Main" type="Node" unique_id=377288843]
+
+[node name="TestArena" parent="." unique_id=617967026 instance=ExtResource("1_o5qli")]
+
+[node name="PreviewCamera" type="Camera3D" parent="." unique_id=1256080156]
+transform = Transform3D(0.9781476, -0.1899368, 0.084565304, 0, 0.4067366, 0.9135455, -0.2079117, -0.89358234, 0.39784846, 63.423977, 685.1591, 298.38635)
+projection = 1
+current = true
+size = 1180.0
+near = 1.0
+far = 1500.0

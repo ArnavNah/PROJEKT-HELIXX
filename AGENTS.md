@@ -7,7 +7,9 @@ Read [GAME_DESIGN.md](GAME_DESIGN.md) before changing gameplay, run progression,
 | Path | Role |
 | --- | --- |
 | `project.godot` | Godot 4.7 project configuration. It selects GL Compatibility, Jolt Physics, and `res://scenes/main.tscn` as the entry point. |
-| `scenes/main.tscn` | The starting scene. It currently contains a single `Main` node with no gameplay script attached. |
+| `scenes/main.tscn` | The entry scene. The existing `Main` root holds the `TestArena` instance and the temporary, active `PreviewCamera` as siblings. |
+| `scenes/levels/test_arena.tscn` | Reusable 1 km × 1 km graybox arena with four test zones, static colliders, four ground-level spawn markers, and its own lighting. |
+| `scenes/levels/graybox_house.tscn` and `scenes/levels/graybox_bollard.tscn` | Reusable box-based structures instanced in the town and obstacle course. |
 | `addons/godot_ai/` | Godot AI and MCP editor tooling. The enabled plugin and the `_mcp_game_helper` autoload in `project.godot` belong to this add-on. |
 | `.godot/` | Generated local editor and import cache. Keep it out of version control. |
 
