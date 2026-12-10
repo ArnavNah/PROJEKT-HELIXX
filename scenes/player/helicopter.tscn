@@ -1,0 +1,217 @@
+[gd_scene format=3 uid="uid://bnyfq4en6v3ec"]
+
+[ext_resource type="PackedScene" path="res://assets/models/helicopter_placeholder.tscn" id="1_model"]
+[ext_resource type="Script" path="res://scenes/player/helicopter_controller.gd" id="2_controller"]
+
+[sub_resource type="BoxShape3D" id="FuselageShape"]
+size = Vector3(2.3, 2.05, 5.7)
+
+[sub_resource type="StandardMaterial3D" id="RotorFinish"]
+albedo_color = Color(0.105, 0.135, 0.15, 1)
+roughness = 0.84
+
+[sub_resource type="StandardMaterial3D" id="RotorTipFinish"]
+albedo_color = Color(0.75, 0.57, 0.31, 1)
+roughness = 0.88
+
+[sub_resource type="CylinderMesh" id="MainHub"]
+material = SubResource("RotorFinish")
+top_radius = 0.36
+bottom_radius = 0.36
+height = 0.24
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="MainBlade"]
+material = SubResource("RotorFinish")
+size = Vector3(4.57, 0.062, 0.34)
+
+[sub_resource type="BoxMesh" id="MainTip"]
+material = SubResource("RotorTipFinish")
+size = Vector3(0.29, 0.062, 0.34)
+
+[sub_resource type="CylinderMesh" id="TailHub"]
+material = SubResource("RotorFinish")
+top_radius = 0.15
+bottom_radius = 0.15
+height = 0.19
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="TailBlade"]
+material = SubResource("RotorFinish")
+size = Vector3(0.052, 0.6, 0.16)
+
+[sub_resource type="BoxMesh" id="TailTip"]
+material = SubResource("RotorTipFinish")
+size = Vector3(0.052, 0.14, 0.16)
+
+[sub_resource type="Animation" id="RotorLoop"]
+resource_name = "RotorLoop"
+length = 0.8
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("VisualRoot/MainRotorPivot:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 1.5707963, 0), Vector3(0, 3.1415927, 0), Vector3(0, 4.712389, 0), Vector3(0, 6.2831853, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("VisualRoot/TailRotorPivot:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(-1.5707963, 0, 0), Vector3(-3.1415927, 0, 0), Vector3(-4.712389, 0, 0), Vector3(-6.2831853, 0, 0), Vector3(-7.8539816, 0, 0), Vector3(-9.424778, 0, 0), Vector3(-10.9955743, 0, 0), Vector3(-12.5663706, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="RotorLibrary"]
+_data = {
+&"RotorLoop": SubResource("RotorLoop")
+}
+
+[node name="Helicopter" type="CharacterBody3D" unique_id=1934284778]
+axis_lock_linear_y = true
+collision_layer = 2
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("2_controller")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, -0.025, -0.68)
+shape = SubResource("FuselageShape")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="ModelRoot" type="Node3D" parent="VisualRoot"]
+
+[node name="HelicopterModel" parent="VisualRoot/ModelRoot" instance=ExtResource("1_model")]
+
+[node name="MainRotorPivot" type="Node3D" parent="VisualRoot"]
+position = Vector3(0, 1.93, -0.42)
+
+[node name="MainRotor" type="Node3D" parent="VisualRoot/MainRotorPivot"]
+
+[node name="Hub" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor"]
+mesh = SubResource("MainHub")
+
+[node name="Blade1" type="Node3D" parent="VisualRoot/MainRotorPivot/MainRotor"]
+
+[node name="Spar" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor/Blade1"]
+position = Vector3(2.625, 0, 0)
+mesh = SubResource("MainBlade")
+
+[node name="Tip" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor/Blade1"]
+position = Vector3(5.055, 0, 0)
+mesh = SubResource("MainTip")
+
+[node name="Blade2" type="Node3D" parent="VisualRoot/MainRotorPivot/MainRotor"]
+rotation = Vector3(0, 1.5707963, 0)
+
+[node name="Spar" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor/Blade2"]
+position = Vector3(2.625, 0, 0)
+mesh = SubResource("MainBlade")
+
+[node name="Tip" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor/Blade2"]
+position = Vector3(5.055, 0, 0)
+mesh = SubResource("MainTip")
+
+[node name="Blade3" type="Node3D" parent="VisualRoot/MainRotorPivot/MainRotor"]
+rotation = Vector3(0, 3.1415927, 0)
+
+[node name="Spar" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor/Blade3"]
+position = Vector3(2.625, 0, 0)
+mesh = SubResource("MainBlade")
+
+[node name="Tip" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor/Blade3"]
+position = Vector3(5.055, 0, 0)
+mesh = SubResource("MainTip")
+
+[node name="Blade4" type="Node3D" parent="VisualRoot/MainRotorPivot/MainRotor"]
+rotation = Vector3(0, 4.712389, 0)
+
+[node name="Spar" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor/Blade4"]
+position = Vector3(2.625, 0, 0)
+mesh = SubResource("MainBlade")
+
+[node name="Tip" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor/Blade4"]
+position = Vector3(5.055, 0, 0)
+mesh = SubResource("MainTip")
+
+[node name="TailRotorPivot" type="Node3D" parent="VisualRoot"]
+position = Vector3(0.38, 0.94, 5.75)
+
+[node name="TailRotor" type="Node3D" parent="VisualRoot/TailRotorPivot"]
+
+[node name="Hub" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor"]
+rotation = Vector3(0, 0, 1.5707963)
+mesh = SubResource("TailHub")
+
+[node name="Blade1" type="Node3D" parent="VisualRoot/TailRotorPivot/TailRotor"]
+
+[node name="Spar" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor/Blade1"]
+position = Vector3(0, 0.43, 0)
+mesh = SubResource("TailBlade")
+
+[node name="Tip" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor/Blade1"]
+position = Vector3(0, 0.8, 0)
+mesh = SubResource("TailTip")
+
+[node name="Blade2" type="Node3D" parent="VisualRoot/TailRotorPivot/TailRotor"]
+rotation = Vector3(2.0943951, 0, 0)
+
+[node name="Spar" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor/Blade2"]
+position = Vector3(0, 0.43, 0)
+mesh = SubResource("TailBlade")
+
+[node name="Tip" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor/Blade2"]
+position = Vector3(0, 0.8, 0)
+mesh = SubResource("TailTip")
+
+[node name="Blade3" type="Node3D" parent="VisualRoot/TailRotorPivot/TailRotor"]
+rotation = Vector3(4.1887902, 0, 0)
+
+[node name="Spar" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor/Blade3"]
+position = Vector3(0, 0.43, 0)
+mesh = SubResource("TailBlade")
+
+[node name="Tip" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor/Blade3"]
+position = Vector3(0, 0.8, 0)
+mesh = SubResource("TailTip")
+
+[node name="WeaponMounts" type="Node3D" parent="VisualRoot"]
+
+[node name="NoseMount" type="Marker3D" parent="VisualRoot/WeaponMounts"]
+position = Vector3(0, -0.57, -3.52)
+
+[node name="LeftMount" type="Marker3D" parent="VisualRoot/WeaponMounts"]
+position = Vector3(-1.36, -0.18, -0.25)
+
+[node name="RightMount" type="Marker3D" parent="VisualRoot/WeaponMounts"]
+position = Vector3(1.36, -0.18, -0.25)
+
+[node name="GroundDetection" type="RayCast3D" parent="."]
+position = Vector3(0, -0.55, -0.65)
+target_position = Vector3(0, -100, 0)
+enabled = true
+exclude_parent = true
+collision_mask = 1
+
+[node name="CameraTarget" type="Marker3D" parent="."]
+position = Vector3(0, 0.45, -0.45)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("RotorLibrary")
+}
+autoplay = "RotorLoop"

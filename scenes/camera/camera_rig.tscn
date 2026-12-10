@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/camera/camera_controller.gd" id="1_controller"]
+
+[node name="CameraRig" type="Node3D"]
+process_physics_priority = 10
+script = ExtResource("1_controller")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+far = 1000.0

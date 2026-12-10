@@ -50,7 +50,7 @@ Godot AI MCP inspected the loaded native scene. The ground mesh and 1,000 × 2 �
 
 ### Physics queries
 
-Ran 25 vertical structure rays and hit every expected body at its collider top. Four spawn rays and one perimeter ray hit Ground at Y = 0. Fourteen sampled passage cross-sections were clear. Helicopter collision behavior awaits a helicopter.
+Ran 25 vertical structure rays and hit every expected body at its collider top. Four spawn rays and one perimeter ray hit Ground at Y = 0. Fourteen sampled passage cross-sections were clear. Phase 1B adds the stationary helicopter overlap check below.
 
 ### Desktop checks and screenshots
 
@@ -60,6 +60,144 @@ Ran 25 vertical structure rays and hit every expected body at its collider top. 
 - [Runtime overview through PreviewCamera](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1a-2/runtime-overview.png>)
 - [UrbanZone close-up in the Godot editor viewport](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1a-2/urban-editor-close-up.png>)
 
-### Next step
+## Phase 1B · Helicopter scene foundation complete
 
-Pending approval, begin Phase 1B with a helicopter flight controller and use this arena for the first handling and collision tests. Browser testing remains pending a web export.
+The asset folders contained an arena grid and its material. The original low-poly placeholder is in `assets/models/helicopter_placeholder.tscn`. It uses faceted native meshes and solid StandardMaterial3D colors for its hull, cockpit, tail boom, and landing skids. Replace the model under `VisualRoot/ModelRoot` and align compatible rotor components to the hubs. The convention is +Y up, −Z forward, +X right.
+
+| Measured feature | Metres |
+| --- | ---: |
+| Nose to tail | 10.60 |
+| Widest fuselage | 2.60 |
+| Lowest skid to main hub | 3.51 |
+| Main rotor swept diameter | 10.41 |
+
+The nose-to-tail length slightly exceeds one 10 m grid interval and is close to the arena's smallest building footprints. The model and its proportions were inspected in the running scene.
+
+```text
+Helicopter (CharacterBody3D, floating, unit scale)
+├── CollisionShape3D
+├── VisualRoot
+│   ├── ModelRoot/HelicopterModel
+│   ├── MainRotorPivot/MainRotor
+│   ├── TailRotorPivot/TailRotor
+│   └── WeaponMounts/NoseMount, LeftMount, RightMount
+├── GroundDetection (RayCast3D)
+├── CameraTarget (Marker3D)
+└── AnimationPlayer
+```
+
+### Collision, spawn, and attachments
+
+- The arena uses layer 1. The helicopter occupies layer 2 and has collision mask 1. Its single 2.30 × 2.05 × 5.70 m box sits at local (0, −0.025, −0.68). Front and right-side wireframe views showed it centered over the main fuselage. The visual rotors, tail, and skids extend beyond the box.
+- `scenes/main.gd` reads the live `PlayerSpawn` and applies the exported 6 m offset once. The runtime root was **(−240, 6, −245)**, 6.00 m above ground. The collider bottom was **4.95 m** above ground and a shape query returned zero starting overlaps. A temporary marker shift exercised the placement hook and was restored.
+- The parent-excluding `GroundDetection` ray uses layer 1 and has a 100 m downward reach. After a physics update it hit `TestArena/Terrain/Ground` at **(−240, 0, −245.65)**, **5.45 m** from its world origin **(−240, 5.45, −245.65)**. The first eligible surface can be a roof.
+
+| Marker | Local position (X, Y, Z) in metres | Forward |
+| --- | --- | --- |
+| NoseMount | 0, −0.57, −3.52 | −Z |
+| LeftMount | −1.36, −0.18, −0.25 | −Z |
+| RightMount | 1.36, −0.18, −0.25 | −Z |
+| CameraTarget | 0, 0.45, −0.45 | −Z |
+
+### Rotor and desktop verification
+
+- `RotorLoop` autoplays in a 0.8 s loop. Independent tracks turn the main rotor about local +Y at 75 RPM and the tail rotor about local −X at 150 RPM. Hub positions are (0, 1.93, −0.42) and (0.38, 0.94, 5.75).
+- Six runtime samples changed both rotor orientations across the loop. Both hubs stayed fixed relative to the fuselage and the shaft axes stayed aligned. A temporary visual bank left the collider, ray, and camera target transforms unchanged.
+- Godot 4.7.2 ran the saved entry scene at 1280 × 720 with GL Compatibility and Jolt. A fresh run opened with `PreviewCamera` as the sole camera. The editor log already held the Phase 1A-2 texture import error. The baseline and Phase 1B runs produced no new editor, parsing, startup, or runtime errors. Godot AI MCP still read the project name and main scene tree after stopping.
+- [Runtime helicopter close-up](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1b/runtime-helicopter-close-up.png>)
+- [Runtime overview on normal startup](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1b/runtime-arena-overview.png>)
+
+## Checkpoint 1C-1 · Horizontal flight and Classic Strike camera
+
+`scenes/player/helicopter_controller.gd` drives the floating helicopter through `move_and_slide()`. Translation follows the active camera's normalized horizontal forward and right vectors. The Y-axis lock keeps the body at its live spawn height. Yaw takes the shortest path toward input. A native move test checks the offset box before accepting a yaw step near a wall, and collision normals remove blocked velocity while preserving the slide along the wall.
+
+| Action | Keys | Screen direction |
+| --- | --- | --- |
+| `move_forward` | W / Up | Up |
+| `move_backward` | S / Down | Down |
+| `move_left` | A / Left | Left |
+| `move_right` | D / Right | Right |
+
+Inspector defaults are 40 m/s maximum speed, 30 m/s² acceleration, 45 m/s² release braking, and 240°/s heading turn rate.
+
+The independent `CameraRig` tracks `CameraTarget` after the helicopter's physics tick. `Main` places the helicopter before setting the rig's initial pose and activating the camera. Classic Strike uses perspective, 55° down, 65 m distance, 45° FOV, 45° fixed world yaw, and 9 s⁻¹ follow response. Zoom is fixed. Godot physics interpolation smooths the helicopter and rig between ticks. `PreviewCamera` remains available in the scene.
+
+### Runtime verification
+
+- **Startup.** The native probe captured the first rendered frame containing `Main` at 1280 × 720. The active gameplay camera was already 65 m from its target, which projected to (640, 360). `PreviewCamera` was inactive. The MCP screenshot taken later showed the same framing.
+- **Controls and braking.** Injected key events exercised eight WASD directions and all four arrows. W moved up the screen and D moved right. Forward, sideways, and diagonal flight each reached 40.00 m/s and stopped after **0.90 s and 17.45 m** from full speed. Half-strength input reached 20.00 m/s.
+- **Heading and hover.** The root turned from 359° to 3° in its first 4° step and translated in the requested direction during the turn. After release and settling, position and heading showed zero drift during a 45-tick observation. Root height stayed at 6.00 m.
+- **Building contact.** At the west wall of `ApartmentsWest`, head-on travel stopped with zero overlaps. Reverse input moved the helicopter away on the first physics tick. A diagonal approach slid 7.91 m along the wall with zero overlaps. At contact, the native test blocked a yaw step that would swing the box into the wall. Yaw resumed as the helicopter moved away. All sampled wall checks kept the root at 6.00 m.
+- **Camera and rotors.** The camera basis stayed fixed across flight and turns. Render samples showed maximum consecutive-frame tracking-marker shifts of 0.61 px in slow flight, 0.06 px at full speed, 1.10 px during a turn, and 0.002 px while hovering. Both rotors advanced during flight. `ApartmentsWest` can fully hide the helicopter at its west wall. The south-side approach shown below had a clear camera sightline.
+- **Logs and connection.** The baseline retained a Phase 1A-2 grid import error. An interim temporary MCP measurement was aborted by its timeout and caused a debugger break in the probe. The corrected controller passed the native rerun and a fresh MCP run with no new startup, editor, or runtime errors. Godot AI MCP read the project and the four children of `Main` after stopping.
+- [Classic Strike first rendered frame](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1c-1/classic-strike-first-frame.png>)
+- [Classic Strike near ApartmentsWest](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1c-1/classic-strike-near-building.png>)
+
+### Playtest handoff
+
+1. Run the project and check whether the opening framing gives enough space around the helicopter.
+2. Alternate W, D, and diagonals, then release at full speed. Try the same inputs with the arrows and judge acceleration, heading changes, and stopping distance.
+3. Approach `ApartmentsWest` head-on and diagonally, then steer away. Flag any loss of visibility or camera discomfort during the turn.
+
+Checkpoint 1C-2 awaits explicit approval after the playtest. Browser testing is pending a web export.
+
+## Phase 1C · Nuclear Strike camera refinement
+
+The PS1 footage frames the helicopter from the rear and below screen center. It shows building walls and terrain ahead while the scene turns with the helicopter's heading. HELIXX uses the rear framing at launch and holds its world yaw during play to keep camera-relative inputs predictable. [GamePlayStation footage](https://www.youtube.com/watch?v=xyNn1PG9h-4) · [DuckStation footage](https://www.youtube.com/watch?v=PvN-gcVd7j0) · [MobyGames gameplay still](https://www.mobygames.com/game/542/nuclear-strike/screenshots/playstation/489410/)
+
+The earlier Classic Strike view combined a 55° downward pitch, 65 m range, 45° vertical FOV, 45° world yaw, and centered tracking. The steep pitch and diagonal heading made the grid read like an isometric view, and the long range made the helicopter smaller. Godot AI MCP captured the baseline and compared four configurations at the same spawn position, heading, and rotor phase. All four used 48° vertical FOV and 58% target screen height.
+
+| Configuration | Elevation to camera | Range | Projected silhouette height at 720p |
+| --- | ---: | ---: | ---: |
+| [Before](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/before-classic-strike.png>) | 55° | 65 m | 126 px (17.5%) |
+| [A](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/comparison-a-35deg-45m.png>) | 35° | 45 m | 141 px (19.6%) |
+| [B](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/comparison-b-40deg-45m.png>) | 40° | 45 m | 153 px (21.3%) |
+| [C](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/comparison-c-45deg-50m.png>) | 45° | 50 m | 147 px (20.4%) |
+| [D · selected](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/comparison-d-40deg-40m.png>) | 40° | 40 m | 174 px (24.2%) |
+
+`camera_controller.gd` exposes elevation, actual range, vertical FOV, initial yaw offset, vertical framing fraction, and follow response under **Nuclear Strike View**. The selected 40° elevation places the camera 25.71 m above and 30.64 m behind `CameraTarget`. A separate framing adjustment gives a −35.93° optical pitch and keeps the target at (640, 417.6) in the 1280 × 720 viewport. Roll is 0°. Follow response is 10 s⁻¹. `main.gd` passes the initial helicopter heading after spawn placement. Movement look-ahead remains part of the later camera options checkpoint.
+
+### Runtime verification
+
+- Godot AI MCP inspected the scene hierarchy, script, input map, and active camera. It applied the camera script, ran `main.tscn`, captured the runtime views, and exercised movement and diagnostic poses. The final editor and game logs showed no new project errors. Temporary probe syntax errors were corrected. The run stopped and the live editor still reported the project and main scene tree.
+- The saved scene started with the Nuclear Strike perspective active and `PreviewCamera` inactive. The development camera could still be selected. A test starting at 30° kept camera yaw at 30° when the helicopter turned to −50°. A temporary 10° pitch and 20° bank of `VisualRoot` left the camera framing unchanged.
+- W drove the helicopter forward to 40 m/s. D moved it right while the helicopter turned from 0° to −90° and the camera basis stayed fixed. Samples of rendered target movement showed maximum frame-to-frame shifts of 0.75 px in slow flight, 0.13 px at full forward speed, 1.51 px during the turn, and less than 0.001 px in settled hover. Both rotors remained animated. A synthetic 4 m target-height step moved the rig about 0.61 m on the first observed update and left 0.01 m of lag after 36 ticks.
+- The helicopter remained visible in the open area, urban approach, 20 m street, tall-structure approach, and obstacle course samples. Terrain clipping was absent in those samples. The north side of `ApartmentsWest` can fully hide the helicopter. The camera can enter `TowerEast` when following from its north approach, causing building clipping.
+- [After · default view](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/after-nuclear-strike.png>) · [Urban approach](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/urban-depth.png>) · [Narrow street](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/narrow-street.png>) · [Tall structures](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/tall-structures.png>) · [Obstacle course](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/nuclear-strike-camera/obstacle-course.png>)
+
+### Playtest handoff
+
+Compare the before and after views, then fly toward the town and turn through the 20 m street. Judge helicopter readability, how much terrain is visible ahead, and camera comfort when turning and reversing. Check the two recorded building approaches for visibility loss. The camera refinement is ready for visual review before further development.
+
+## Phase 1C · Dynamic Strike control and camera profiles
+
+Select **Flight Profile** on the `Main` node in the Inspector and launch the scene. **Dynamic Strike** is the saved default. **Modern Arcade** pairs screen-relative WASD and arrows with automatic heading and the fixed-yaw camera.
+
+| Dynamic Strike input | Behavior |
+| --- | --- |
+| W / Up | Forward along the helicopter's −Z axis |
+| S / Down | Reverse along that axis while holding heading |
+| A / Left, D / Right | Manual yaw left or right at up to 100°/s |
+| Q, E | Strafe left or right while holding heading |
+
+The shared controller retains the 40 m/s speed cap, 30 m/s² acceleration, 45 m/s² release braking, collision sliding, wall-safe yaw test, and fixed 6 m spawn height. Modern Arcade keeps its 240°/s turn-toward-movement rate. Dynamic Strike reads the physical helicopter's horizontal basis for translation, and its camera follows the accepted yaw on a shorter angular path. `Main` initializes the position and heading after spawning the helicopter. `PreviewCamera` stays inactive during normal play.
+
+The gameplay camera uses 40 m nominal range, 40° elevation, 48° vertical FOV, and a (50%, 58%) resting target position. Inspector follow responses are 10 s⁻¹ for position and 8 s⁻¹ for heading. In Dynamic Strike, a native sphere sweep with 0.65 m clearance uses the arena mask and excludes the helicopter. The boom retracts at the obstruction and extends at a 6 s⁻¹ recovery response. The camera roll stays level. Look-ahead is zero.
+
+### Runtime verification
+
+- **Startup and translation.** The first rendered 1280 × 720 frame opened in Dynamic Strike with a 40 m range and target pixel (640, 417.6). Body and camera had zero drift in the hover sample. Forward and diagonal flight each reached 40 m/s. Reverse and both strafes preserved body and camera yaw through release.
+- **Turning.** A 90° hover turn left the body stationary. After release, the body held 90° while the camera went from 78.32° to within 1° of the body in 0.32 s, with zero measured overshoot. W+D produced a full 360° right turn at 6 m altitude. With W still held after releasing D, the helicopter returned to straight 40 m/s flight. Reversing yaw across 0° in both directions produced no long-way step. The largest sampled camera yaw step in that reversal was 1.13°.
+- **Wall-limited yaw.** At the west wall of `ApartmentsWest`, the collider rejected the full 40° input attempt. Camera heading stayed on the accepted body heading. The fuselage recorded zero overlaps and moved away on the first reverse tick.
+- **TowerEast clipping.** At (289, 6, −274), the nominal camera eye was inside the tower. The sweep held the actual camera outside at 20.62 m. During the left turn and recovery, none of 128 physics or corresponding rendered-eye samples entered a building. The boom extended to 40 m without changing back to contraction in the sampled recovery.
+- **ApartmentsWest visibility.** At (192, 6, −263), the nominal eye was outside the building and its sightline to the helicopter was fully blocked. Retraction to 6.26 m cleared the central sightline, but the tail and parts of the silhouette were cropped. Strafing left restored the 40 m framing and a clear view. Tight wall approaches can still restrict peripheral visibility.
+- **Modern Arcade regression.** A separate launch selected Modern Arcade before scene startup. W projected straight up and D straight right. The helicopter heading turned to −90° under D while the camera basis stayed fixed. A fresh saved-scene launch then confirmed Dynamic Strike as the default. A temporary bank and pitch left the camera transform unchanged. The final editor and game logs showed no new errors, and Godot AI MCP read the project and scene after stopping.
+
+### Captures
+
+- [Dynamic Strike motion recording, 14 s](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/dynamic-strike/dynamic-strike-motion.mp4>). Reverse starts at 0.58 s, strafing at 2.53 s, hover turn at 5.70 s, yaw release at 6.60 s, moving turn at 7.52 s, and straightening at 11.12 s.
+- [Yaw released, body 90° / camera 78.32°](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/dynamic-strike/turn-released.png>) · [Settled, body 90° / camera 89.99°](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/dynamic-strike/turn-settled.png>)
+- [TowerEast north approach](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/dynamic-strike/tower-north-approach.png>) · [During the turn](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/dynamic-strike/tower-during-turn.png>) · [Recovered framing](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/dynamic-strike/tower-after-turn.png>)
+- [ApartmentsWest north approach](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/dynamic-strike/apartments-north-approach.png>) · [Recovered after strafe](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/dynamic-strike/apartments-after-strafe.png>)
+
+For the playtest, reverse and strafe from hover, turn 90° and release, then hold W+D and release D while keeping W held. Try both urban approaches and compare the camera movement with Modern Arcade. Phase 1C remains open for approval of movement and camera feel.
