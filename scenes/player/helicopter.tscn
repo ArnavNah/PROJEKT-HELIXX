@@ -215,3 +215,11 @@ libraries = {
 &"": SubResource("RotorLibrary")
 }
 autoplay = "RotorLoop"
+
+[node name="TempTiltDebug" type="Label" parent="."]
+visible = false
+offset_left = 16.0
+offset_top = 16.0
+mouse_filter = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 16

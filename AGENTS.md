@@ -1,36 +1,34 @@
 # PREJEKT HELIXX
 
-Read [GAME_DESIGN.md](GAME_DESIGN.md) before changing gameplay, run progression, or art direction. It records the current game brief and the design decisions that are still open.
+HELIXX is a 3D mission-driven helicopter roguelike horde shooter. The Strike games inform the flight fantasy and operations. The survivor and roguelike references inform wave pressure, upgrades, and loadouts. See [GAME_DESIGN.md](GAME_DESIGN.md) for the creative brief and open decisions.
 
-## Current architecture
+## Start here
 
-| Path | Role |
-| --- | --- |
-| `project.godot` | Godot 4.7 project configuration. It selects GL Compatibility, Jolt Physics, and `res://scenes/main.tscn` as the entry point. |
-| `scenes/main.tscn` and `scenes/main.gd` | `Main` owns the Inspector's Flight Profile setting. It places the helicopter from the live `PlayerSpawn` plus an exported height and starts the paired camera. `PreviewCamera` is available for development. |
-| `scenes/levels/test_arena.tscn` | Reusable 1 km × 1 km graybox arena with four test zones, static colliders, four ground-level spawn markers, and its own lighting. |
-| `scenes/levels/graybox_house.tscn` and `scenes/levels/graybox_bollard.tscn` | Reusable box-based structures instanced in the town and obstacle course. |
-| `scenes/player/helicopter.tscn` | Reusable floating `CharacterBody3D` with a fuselage collider, downward ground sensor, camera target, and rotor animation. |
-| `scenes/player/helicopter_controller.gd` | Shared horizontal flight, release braking, and collision-safe yaw. Dynamic Strike uses body-relative translation and manual yaw. Modern Arcade uses screen-relative translation and turns toward movement. |
-| `scenes/camera/camera_rig.tscn` and `scenes/camera/camera_controller.gd` | Independent perspective rig with an interpolated position follow of `CameraTarget`. Dynamic Strike follows accepted body yaw and retracts the camera around buildings. Modern Arcade keeps its launch yaw. |
-| `assets/models/helicopter_placeholder.tscn` | Original low-poly visual model instanced under the helicopter's `VisualRoot/ModelRoot`. |
-| `addons/godot_ai/` | Godot AI and MCP editor tooling. The enabled plugin and the `_mcp_game_helper` autoload in `project.godot` belong to this add-on. |
-| `.godot/` | Generated local editor and import cache. Keep it out of version control. |
+- Read this file and the current-state section at the top of [DEVELOPMENT.md](DEVELOPMENT.md#current-milestone). Read its history only when a past decision or test matters to the task.
+- Read the relevant sections of [GAME_DESIGN.md](GAME_DESIGN.md) before changing gameplay, run progression, or art direction. Use [ROADMAP.md](ROADMAP.md) when planning or changing milestones and [docs/MCP_WORKFLOW.md](docs/MCP_WORKFLOW.md) for Godot editor, scene, and runtime operations.
+- Reuse context already read in the same task. Inspect only the affected files and systems. Use the handoff to determine whether work is pending, partial, implemented, technically verified, manually approved, or needs refinement. Verify against source when the distinction affects the work.
 
-Dynamic Strike is the default. W/S or Up/Down fly forward and back, A/D or Left/Right turn, and Q/E strafe. Modern Arcade uses WASD or arrows for screen-relative movement. Vertical flight, combat, missions, run generation, upgrades, and gameplay UI are still to be built.
+## Scope and continuity
 
-## Development guidance
+- Complete only the requested task or checkpoint. Keep the phase boundary and wait for explicit direction before beginning the next phase.
+- Extend the existing implementation. Diagnose observed problems before rewriting anything. Preserve working architecture and avoid unrelated refactors, duplicate systems, speculative features, and repeated setup.
+- Obtain approval before changing the game vision or approved decisions, introducing a dependency, or materially expanding the requested scope.
+- Each run needs a major mission objective. Variation in insertion points and enemy spawns must affect routes or tactics while keeping the objective reachable.
+- Create original missions, maps, and assets. Use low-poly shapes, sharp PS1-inspired textures, and readable silhouettes. Use placeholders during prototyping and create final assets when requested.
 
-- Implement only the requested phase. Keep unrelated features and refactoring out of scope.
-- Build gameplay in project-owned scenes, GDScript, and resources outside `addons/`. Keep edits to the Godot AI add-on scoped to tooling work.
-- Prefer native Godot nodes. Author reusable objects and fixed layouts as `.tscn` scenes. Runtime systems may instantiate and arrange those scenes to vary insertion points, enemy spawns, and mission placement.
-- As gameplay grows, use reusable scenes for the helicopter, enemies, and mission objects. Give run lifecycle, mission progress, horde spawning, and loadout state clear owners. Use Godot resources for tunable content once there is content to share or balance. These are starting points for the architecture.
-- Prefer `.tres` files for reusable resources and expose gameplay tuning values with `@export` so they can be adjusted in the Inspector.
-- For the helicopter, use metres, +Y up, −Z forward, and +X right. Keep the physical root at unit scale. Keep collider, ground sensor, and camera target directly under the physical root. Make model corrections, visual banking, rotor motion, and model-relative attachment placement under `VisualRoot`.
-- Preserve the two defining parts of a run when changing the loop. Every run has a major mission objective, and changing insertion points and enemy spawns should affect the route or tactics.
-- Treat the reference games as guides for feel and mechanics. Create original missions, maps, and assets for HELIXX.
-- Obtain approval before changing the game vision.
-- Design for PC and web using GL Compatibility. Avoid Forward+ requirements and expensive shaders. Keep dynamic lighting minimal.
-- Use low-poly models and sharp, PS1-style textures. Use simple placeholders in gameplay phases until project assets are available.
-- Use Godot AI MCP to inspect and verify the project. Report a test as passed only after running it and observing its result.
-- After a gameplay change, run the relevant scene or main project in Godot and verify the affected behavior. For changes to run generation, try multiple runs and check that each starting position gives the player a viable path to the objective.
+## Godot conventions
+
+- Use **Godot 4.8 stable** for this project’s editor, runtime checks, and exports. Verify the executable or connected editor version if multiple Godot installations are available. The project uses GDScript, GL Compatibility, and Jolt Physics. PC is primary and web is planned. Keep dynamic lighting minimal and avoid Forward+-exclusive features and expensive shaders.
+- Prefer native nodes, physics bodies, collision shapes, signals, and `AnimationPlayer`. Author reusable objects and fixed layouts in `.tscn` scenes. Runtime systems can place or combine these scenes for variable starts, spawns, and missions.
+- Keep gameplay in project-owned files outside `addons/`. Use `.tres` for shared configurable content and `@export` for Inspector tuning. Give movement, mission progress, run lifecycle, spawning, and loadouts clear owners as those systems are added. Avoid unnecessary managers, singletons, and hardcoded tuning.
+- Use 1 Godot unit per metre, +Y up, −Z forward, and +X right. For an unrotated visual pivot, negative X rotation lowers the nose and negative Z rotation lowers the right side. Verify the signs against the actual model hierarchy. For exponential follow or tilt smoothing, use the frame-rate-independent weight `1.0 - exp(-rate * delta)`.
+- Keep the helicopter `CharacterBody3D` upright and at unit scale. Keep the fuselage collider, `GroundDetection`, and `CameraTarget` directly under the body. Keep model correction, pitch, bank, rotor pivots, and weapon attachment markers under `VisualRoot`. Keep rotor animation and camera tracking independent of the visual tilt. See the development handoff for current defaults.
+- Keep `.godot/` out of version control. Scope `addons/godot_ai/` edits to tooling tasks.
+
+## Verification and handoff
+
+- Godot AI MCP is already configured. Use it for targeted editor and runtime checks where it adds evidence. Follow the [MCP workflow](docs/MCP_WORKFLOW.md) for verification and fallback. Documentation-only changes need a document and diff review.
+- Run the affected scene after gameplay changes. Reuse relevant baseline evidence and test regressions the change could cause. For run generation, try multiple starts and check that each has a viable route to the objective.
+- Report a test as passed only after observing its result. Distinguish measurements, visual inspection, and owner playtest approval. Fix regressions introduced by the task. Record any blocked check and the shortest way to reproduce it manually.
+- Update the current-state handoff in [DEVELOPMENT.md](DEVELOPMENT.md) when implementation or verification changes. Update [ROADMAP.md](ROADMAP.md) when milestone scope or status changes. Edit this file for standing conventions and [GAME_DESIGN.md](GAME_DESIGN.md) for approved design decisions. Keep one home for each detail.
+- Report what changed, the relevant files and decisions, observed checks, any limitations, and the task status. Include a next checkpoint when it is directly relevant to the handoff.
