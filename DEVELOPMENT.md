@@ -57,13 +57,23 @@ The latest recorded gameplay verification is the Godot 4.8 stable desktop run fo
 
 ## Next task
 
-Owner playtest for Phase 1C. Start with Dynamic Strike and repeat the applicable checks in Modern Arcade. Keep both profiles available, with Dynamic Strike as the default, until the owner chooses a direction.
+Owner playtest for Phase 1C-3. Start with Dynamic Strike. Keep both profiles available, with Dynamic Strike as the default, until the owner chooses a direction.
 
-- [ ] Hold W, add D, release D while holding W, then release W. Check the acceleration dip, bank into the turn, nose-up braking, and return to level.
-- [ ] Strafe with Q/E in Dynamic Strike. Check that the helicopter banks in the expected direction and levels out when released.
-- [ ] Fly diagonally into a wall. Check that the body slides along it without sticking and moves away on reverse.
-- [ ] Fly between buildings and turn near `ApartmentsWest`. Judge framing, visibility, and camera recovery. Watch for jitter during turns and after input release.
-- [ ] Compare the screen-relative controls and fixed camera yaw in Modern Arcade. Record the preferred profile and any flight or wall-camera refinements before closing Phase 1C.
+- [ ] **Forward flight and braking:** Hold W to full speed, then release. The nose stays down during flight, rises briefly while slowing, and settles level in hover. Acceleration and stopping feel controllable.
+- [ ] **Bank into a turn:** Hold W, add D, then release D while still holding W. The right skid dips into the turn, then levels while the nose stays down. Repeat with A and check the left skid.
+- [ ] **Reverse, strafe, and hover:** S moves backward with the nose up. Q/E move sideways with the corresponding skid down. Heading stays steady. A/D turns in place with a gentler bank.
+- [ ] **Camera flow:** Fly a full circle, straighten out, then stop. The camera follows smoothly, keeps the horizon level, and settles without a swing or jitter. Banking is readable at normal zoom.
+- [ ] **Near buildings:** Fly past ApartmentsWest and turn near TowerEast. Check whether camera retraction, cropping, or visible model overlap makes you lose track of the helicopter.
+- [ ] **Modern Arcade:** Select Modern Arcade on Main and rerun. W moves screen-up, D moves screen-right, and the helicopter banks into the turn while camera yaw stays fixed. Restore Dynamic Strike afterward.
+
+Also fly diagonally into a wall and check that the body slides without sticking and moves away on reverse.
+
+### Decision
+
+- [ ] Approve Phase 1C-3
+- [ ] Needs refinement
+
+If refinement is needed, record the profile, location, exact key sequence, and what felt wrong.
 
 ## Development history
 
