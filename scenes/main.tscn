@@ -19,4 +19,4 @@ far = 1500.0
 
 [node name="Helicopter" parent="." unique_id=1934284778 instance=ExtResource("3_jyhfs")]
 
-[node name="CameraRig" parent="." instance=ExtResource("4_camera_rig")]
+[node name="CameraRig" parent="." unique_id=2121672487 instance=ExtResource("4_camera_rig")]
