@@ -5,7 +5,7 @@ const HelicopterController := preload("res://scenes/player/helicopter_controller
 
 enum FlightProfile { DYNAMIC_STRIKE, MODERN_ARCADE }
 
-@export var helicopter_spawn_height_m: float = 6.0
+@export var helicopter_spawn_height_m: float = 9.0
 @export var flight_profile: FlightProfile = FlightProfile.DYNAMIC_STRIKE
 
 @onready var player_spawn: Marker3D = $TestArena/SpawnPoints/PlayerSpawn

@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://assets/models/helicopter_placeholder.tscn" id="1_model"]
 [ext_resource type="Script" path="res://scenes/player/helicopter_controller.gd" id="2_controller"]
+[ext_resource type="Shader" path="res://assets/materials/rotor_sweep.gdshader" id="3_sweep"]
 
 [sub_resource type="BoxShape3D" id="FuselageShape"]
 size = Vector3(2.3, 2.05, 5.7)
@@ -10,9 +11,35 @@ size = Vector3(2.3, 2.05, 5.7)
 albedo_color = Color(0.105, 0.135, 0.15, 1)
 roughness = 0.84
 
+[sub_resource type="StandardMaterial3D" id="BladeFinish"]
+transparency = 1
+albedo_color = Color(0.105, 0.135, 0.15, 0.32)
+roughness = 0.84
+
 [sub_resource type="StandardMaterial3D" id="RotorTipFinish"]
-albedo_color = Color(0.75, 0.57, 0.31, 1)
+transparency = 1
+albedo_color = Color(0.75, 0.57, 0.31, 0.4)
 roughness = 0.88
+
+[sub_resource type="ShaderMaterial" id="MainSweepMaterial"]
+shader = ExtResource("3_sweep")
+shader_parameter/blade_count = 4.0
+shader_parameter/sweep_fraction = 0.5
+shader_parameter/tip_start = 0.944
+
+[sub_resource type="PlaneMesh" id="MainSweep"]
+material = SubResource("MainSweepMaterial")
+size = Vector2(10.4, 10.4)
+
+[sub_resource type="ShaderMaterial" id="TailSweepMaterial"]
+shader = ExtResource("3_sweep")
+shader_parameter/blade_count = 3.0
+shader_parameter/sweep_fraction = 0.95
+shader_parameter/tip_start = 0.84
+
+[sub_resource type="PlaneMesh" id="TailSweep"]
+material = SubResource("TailSweepMaterial")
+size = Vector2(1.74, 1.74)
 
 [sub_resource type="CylinderMesh" id="MainHub"]
 material = SubResource("RotorFinish")
@@ -23,7 +50,7 @@ radial_segments = 8
 rings = 0
 
 [sub_resource type="BoxMesh" id="MainBlade"]
-material = SubResource("RotorFinish")
+material = SubResource("BladeFinish")
 size = Vector3(4.57, 0.062, 0.34)
 
 [sub_resource type="BoxMesh" id="MainTip"]
@@ -39,7 +66,7 @@ radial_segments = 8
 rings = 0
 
 [sub_resource type="BoxMesh" id="TailBlade"]
-material = SubResource("RotorFinish")
+material = SubResource("BladeFinish")
 size = Vector3(0.052, 0.6, 0.16)
 
 [sub_resource type="BoxMesh" id="TailTip"]
@@ -48,7 +75,7 @@ size = Vector3(0.052, 0.14, 0.16)
 
 [sub_resource type="Animation" id="RotorLoop"]
 resource_name = "RotorLoop"
-length = 0.8
+length = 0.18
 loop_mode = 1
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -57,10 +84,10 @@ tracks/0/path = NodePath("VisualRoot/MainRotorPivot:rotation")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.18),
+"transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0, 1.5707963, 0), Vector3(0, 3.1415927, 0), Vector3(0, 4.712389, 0), Vector3(0, 6.2831853, 0)]
+"values": [Vector3(0, 0, 0), Vector3(0, 6.2831853, 0)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -69,10 +96,10 @@ tracks/1/path = NodePath("VisualRoot/TailRotorPivot:rotation")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.18),
+"transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(0, 0, 0), Vector3(-1.5707963, 0, 0), Vector3(-3.1415927, 0, 0), Vector3(-4.712389, 0, 0), Vector3(-6.2831853, 0, 0), Vector3(-7.8539816, 0, 0), Vector3(-9.424778, 0, 0), Vector3(-10.9955743, 0, 0), Vector3(-12.5663706, 0, 0)]
+"values": [Vector3(0, 0, 0), Vector3(-31.4159265, 0, 0)]
 }
 
 [sub_resource type="AnimationLibrary" id="RotorLibrary"]
@@ -101,6 +128,10 @@ shape = SubResource("FuselageShape")
 position = Vector3(0, 1.93, -0.42)
 
 [node name="MainRotor" type="Node3D" parent="VisualRoot/MainRotorPivot"]
+
+[node name="Sweep" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor"]
+cast_shadow = 0
+mesh = SubResource("MainSweep")
 
 [node name="Hub" type="MeshInstance3D" parent="VisualRoot/MainRotorPivot/MainRotor"]
 mesh = SubResource("MainHub")
@@ -152,6 +183,11 @@ mesh = SubResource("MainTip")
 position = Vector3(0.38, 0.94, 5.75)
 
 [node name="TailRotor" type="Node3D" parent="VisualRoot/TailRotorPivot"]
+
+[node name="Sweep" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor"]
+rotation = Vector3(0, 0, 1.5707963)
+cast_shadow = 0
+mesh = SubResource("TailSweep")
 
 [node name="Hub" type="MeshInstance3D" parent="VisualRoot/TailRotorPivot/TailRotor"]
 rotation = Vector3(0, 0, 1.5707963)

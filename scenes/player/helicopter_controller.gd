@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
 @export_group("Horizontal Flight")
-@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m/s") var max_speed: float = 40.0
+@export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m/s") var max_speed: float = 44.0
 @export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m/s²") var acceleration: float = 30.0
 @export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m/s²") var release_braking: float = 45.0
 @export_range(0.0, 720.0, 1.0, "or_greater", "suffix:°/s") var turn_rate_degrees: float = 240.0
@@ -50,7 +50,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	if manual_heading:
-		var yaw_input := Input.get_axis(&"move_right", &"move_left")
+		var keyboard_yaw := Input.get_axis(&"move_right", &"move_left")
+		var pad_yaw := Input.get_axis(&"pad_yaw_right", &"pad_yaw_left")
+		var yaw_input := clampf(keyboard_yaw + pad_yaw, -1.0, 1.0)
 		var yaw_step := yaw_input * deg_to_rad(manual_yaw_speed) * delta
 		_try_heading(global_rotation.y + yaw_step)
 	elif not direction.is_zero_approx():
@@ -67,7 +69,10 @@ func _update_flight_animation(motion: Vector3, previous_velocity: Vector3, inten
 	_local_motion = Vector2(motion.dot(heading.x), motion.dot(forward))
 	if flight_animation_enabled:
 		var forward_acceleration := (_local_motion.y - previous_velocity.dot(forward)) / delta
-		var target := Vector2(_pitch_target(intent.dot(forward), forward_acceleration), _bank_target())
+		var target := Vector2(
+			_pitch_target(intent.dot(forward), forward_acceleration),
+			_bank_target(intent.dot(heading.x)),
+		)
 		target = target.limit_length(combined_tilt_limit)
 		var pitch_rate := recovery_response if is_zero_approx(target.x) else pitch_response
 		var bank_rate := recovery_response if is_zero_approx(target.y) else bank_response
@@ -101,7 +106,7 @@ func _pitch_target(forward_intent: float, forward_acceleration: float) -> float:
 	return 0.0
 
 
-func _bank_target() -> float:
+func _bank_target(strafe_intent: float) -> float:
 	var speed_limit := maxf(max_speed, 0.001)
 	if absf(_accepted_yaw_rate) > turning_threshold:
 		var yaw_limit := manual_yaw_speed if manual_heading else turn_rate_degrees
@@ -109,8 +114,7 @@ func _bank_target() -> float:
 		var speed_ratio := minf(_local_motion.length() / speed_limit, 1.0)
 		return turn * lerpf(stationary_turn_bank, max_turn_bank, speed_ratio)
 	if manual_heading and absf(_local_motion.x) > movement_threshold:
-		var strafe := Input.get_axis(&"strafe_left", &"strafe_right")
-		if strafe * _local_motion.x > 0.0:
+		if strafe_intent * _local_motion.x > 0.0:
 			return -max_strafe_bank * clampf(_local_motion.x / speed_limit, -1.0, 1.0)
 	return 0.0
 
@@ -127,7 +131,10 @@ func _flight_direction() -> Vector3:
 		left = &"move_left"
 		right_action = &"move_right"
 
-	var input := Input.get_vector(left, right_action, &"move_backward", &"move_forward", 0.0)
+	# Apply the stick's radial deadzone before mixing in digital movement.
+	var keyboard := Input.get_vector(left, right_action, &"move_backward", &"move_forward", 0.0)
+	var pad := Input.get_vector(&"pad_left", &"pad_right", &"pad_backward", &"pad_forward")
+	var input := (keyboard + pad).limit_length()
 	var right := movement_basis.x
 	var forward := -movement_basis.z
 	right.y = 0.0

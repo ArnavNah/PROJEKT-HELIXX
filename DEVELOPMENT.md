@@ -24,11 +24,13 @@ These values come from the current project settings and scene or script defaults
 
 | Setting | Implemented default |
 | --- | --- |
-| Dynamic Strike (default) | W/S or Up/Down fly forward and reverse relative to the body. A/D or Left/Right yaw at up to 100°/s. Q/E strafe. |
-| Modern Arcade | WASD or arrows move relative to the screen. Heading turns toward movement at up to 240°/s. The camera holds its launch yaw. |
-| Translation and altitude | 40 m/s maximum speed, 30 m/s² acceleration, and 45 m/s² release braking. Spawn height defaults to 6 m above `PlayerSpawn`. No vertical flight or altitude limits are implemented. |
+| Dynamic Strike (default) | Left stick or D-pad flies forward, reverses and strafes relative to the helicopter. Right stick left/right turns at up to 100°/s. On keyboard, W/S or Up/Down fly forward and reverse, A/D or Left/Right turn, and Q/E strafe. |
+| Modern Arcade | Left stick, D-pad, WASD or arrows move relative to the screen. Heading turns automatically toward movement at up to 240°/s. The camera holds its launch yaw. |
+| Gamepad tuning | The six `pad_*` actions in Project Settings → Input Map use a 20% deadzone. Left-stick travel controls speed and right-stick travel controls Dynamic Strike yaw rate. The D-pad gives full directional input. |
+| Translation and altitude | 44 m/s maximum speed, 30 m/s² acceleration, and 45 m/s² release braking. Main’s **Helicopter Spawn Height M** defaults to 9 m above `PlayerSpawn` for testing. The body holds its spawn Y throughout flight. |
+| Rotor animation | `RotorLoop` runs continuously. Each 0.18 s cycle turns the main rotor once about local +Y and the tail rotor five times about local −X. The [sweep shader](assets/materials/rotor_sweep.gdshader) rotates with each hub to simulate motion blur. |
 | Visual pitch and bank | Enabled under **Flight Animation**. Pitch caps are 22° forward, 16° sustained forward, 12° reverse, and 12° braking. Bank caps are 30° moving turn, 12° stationary turn, and 35° strafe. Combined tilt cap is 35°. Pitch, bank, and recovery responses are 7, 8, and 5 s⁻¹. Thresholds are 0.5 m/s and 3°/s. **Show Temp Tilt Debug** defaults to off. |
-| Gameplay camera | Both profiles use a perspective camera at 40 m nominal distance, 40° elevation, 48° vertical FOV, 0° launch yaw offset, and rest framing at 50% across and 58% down. Position follow is 10 s⁻¹. Dynamic Strike adds 8 s⁻¹ heading follow, immediate obstruction retraction using a 0.65 m sphere sweep, and 6 s⁻¹ extension recovery. Modern Arcade uses fixed yaw without boom retraction. |
+| Gameplay camera | Both profiles use a 40 m perspective view at 40° elevation, 48° vertical FOV, 0° launch yaw offset, and rest framing at 50% across and 58% down. Position follow is 10 s⁻¹. Dynamic Strike follows heading at 8 s⁻¹. Modern Arcade holds launch yaw. Both sweep a 0.65 m sphere, anticipate obstructions by 0.2 s and recover at 6 s⁻¹. In tight spaces the camera lifts to retain a 26 m view where clearance allows. |
 
 The arena’s provisional 5–80 m flight envelope is a level-sizing reference.
 
@@ -47,23 +49,34 @@ Use **Pending**, **In Progress**, **Implemented**, **Verified**, **Approved**, o
 
 ## Known issues
 
-- A tight Dynamic Strike camera retraction near `ApartmentsWest` cleared the center sightline but cropped part of the helicopter. Modern Arcade uses a fixed camera yaw and does not use the obstruction sweep.
-- The model nose and rotor tips can overlap a wall at fuselage contact. The authored fuselage box determines physical collision. The sampled tilt poses cleared the ground at the current 6 m hover height.
+- The model nose, tail and rotor tips can overlap a wall at fuselage contact. The authored fuselage box determines physical collision.
 - The previous reports include machine-local capture links. Use the recorded measurements when those files are unavailable.
 
 ## Verification
 
-The latest recorded gameplay verification is the Godot 4.8 stable desktop run for [Phase 1C-3](#runtime-measurements). It sampled both profiles, measured 40 m/s forward flight at about −16° pitch and 100°/s manual yaw, and confirmed that the helicopter stopped after release. Visual tilt left the physical body, collider, ground ray, and camera target independent. Camera occlusion and braking are covered in the recorded cases.
+**2026-12-13 · Speed tuning.** Both profiles reached 44 m/s, braked to rest and reversed away from ApartmentsWest on the first tick. All 88 simulated input checks passed, including 22 m/s at 60% stick travel. Godot AI MCP confirmed the new cap in the running main scene. A Jolt job limit warning during parallel checks did not recur in the standalone flight test.
+
+**2026-12-13 · Higher hover and rotor animation.** In Godot 4.8 both profiles held 9 m through acceleration, turning and release. They reached 15 m/s after 0.5 s, topped out at 40 m/s, braked to a stop and crossed the 6 m test block without contact. At ApartmentsWest the fuselage stopped without overlap and moved away on the first reverse tick. The collision shape, ground ray and camera target retained their local transforms. The two urban approaches below were repeated at 9 m with clear center sightlines and the physical model’s mesh bounds in frame across 1,580 samples.
+
+Godot AI MCP confirmed both pivots turning during forward flight at 9 m and the editor responded after stopping. The main and tail tracks measured about 333 and 1,667 RPM at 120 FPS. Angular steps matched the loop at 30, 60 and 144 FPS within 0.001°. Desktop captures showed the swept blades in GL Compatibility. Visual feel awaits playtesting.
+
+**2026-12-13 · Gamepad flight.** Godot AI MCP sent simulated stick events to the running main scene and confirmed forward motion, yaw, strafe banking and recovery. The game log showed no errors during the run. Across both profiles, 42 simulated gamepad checks and 46 keyboard and mixed-input checks passed in Godot 4.8. At 60% deflection the helicopter reached 20 m/s and Dynamic Strike turned at 50°/s. Full diagonal movement stayed at 40 m/s. Godot detected no connected controller, so physical controller feel and device mapping await playtesting.
+
+**2026-12-13 · Phase 1C-3 camera regression check.** At (192, 6, −263), Dynamic Strike retracted to 6.26 m and cropped the helicopter. Modern Arcade had a blocked sightline there and at (289, 6, −274). After the fix, Godot 4.8 rendered both positions at 26 m in both profiles, with the marker at (50%, 58%). The tail can still intersect the wall near ApartmentsWest.
+
+Two 60 Hz approaches per profile started at X = 192 and 289, Y = 6, Z = −282. Reverse, diagonal slide, departure, turning and release produced 1,580 physics samples with clear eye-to-marker rays and all helicopter mesh bounding-box corners inside the viewport. Modern Arcade held launch yaw. All four spawn markers gave clear 40 m views at 6 m hover height. Both profiles reached 40 m/s forward and stopped after release. Godot AI MCP launched the main scene, confirmed the camera settings and forward movement, and reported no game errors in the sampled run. The editor responded after stopping. See [earlier tilt measurements](#runtime-measurements) for the flight baseline.
 
 ## Next task
 
 Owner playtest for Phase 1C-3. Start with Dynamic Strike. Keep both profiles available, with Dynamic Strike as the default, until the owner chooses a direction.
 
+- [ ] **Height and rotors:** Fly over the 6 m block in the altitude test zone. Check the 9 m hover, rotor visibility and perceived spin during banking at your normal frame rate.
+- [ ] **Gamepad:** With a controller connected, press F5. Check for drift at rest, ease into slow flight, then strafe and turn together. Release both sticks and check the return to hover. Try the D-pad and verify screen-relative movement in Modern Arcade.
 - [ ] **Forward flight and braking:** Hold W to full speed, then release. The nose stays down during flight, rises briefly while slowing, and settles level in hover. Acceleration and stopping feel controllable.
 - [ ] **Bank into a turn:** Hold W, add D, then release D while still holding W. The right skid dips into the turn, then levels while the nose stays down. Repeat with A and check the left skid.
 - [ ] **Reverse, strafe, and hover:** S moves backward with the nose up. Q/E move sideways with the corresponding skid down. Heading stays steady. A/D turns in place with a gentler bank.
 - [ ] **Camera flow:** Fly a full circle, straighten out, then stop. The camera follows smoothly, keeps the horizon level, and settles without a swing or jitter. Banking is readable at normal zoom.
-- [ ] **Near buildings:** Fly past ApartmentsWest and turn near TowerEast. Check whether camera retraction, cropping, or visible model overlap makes you lose track of the helicopter.
+- [ ] **Near buildings:** In each profile, reverse toward ApartmentsWest and turn near TowerEast. Check whether the change to a steeper view and the return to normal framing feel comfortable, and whether wall overlap makes you lose track of the helicopter.
 - [ ] **Modern Arcade:** Select Modern Arcade on Main and rerun. W moves screen-up, D moves screen-right, and the helicopter banks into the turn while camera yaw stays fixed. Restore Dynamic Strike afterward.
 
 Also fly diagonally into a wall and check that the body slides without sticking and moves away on reverse.

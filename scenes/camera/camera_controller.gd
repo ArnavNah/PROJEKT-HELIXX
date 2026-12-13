@@ -17,12 +17,19 @@ const CAMERA_CLEARANCE := 0.65
 @export_range(0.1, 25.0, 0.1, "suffix:1/s") var follow_response: float = 10.0
 @export_range(0.1, 25.0, 0.1, "suffix:1/s") var heading_follow_response: float = 8.0
 @export_range(0.1, 25.0, 0.1, "suffix:1/s") var obstruction_recovery_response: float = 6.0
+## Lift the eye toward an overhead view when a wall would crop the helicopter.
+@export_range(0.0, 50.0, 0.5, "suffix:m") var close_view_distance: float = 26.0
+## Start retracting before a moving boom crosses a roof or building corner.
+@export_range(0.0, 0.5, 0.01, "suffix:s") var obstruction_lookahead: float = 0.2
 
 var _target: Node3D
 var _helicopter: CharacterBody3D
 var _dynamic_strike := false
 var _boom_direction: Vector3
 var _boom_fraction := 1.0
+var _view_elevation: float
+var _previous_anchor: Vector3
+var _previous_eye: Vector3
 var _obstruction_sweep := PhysicsShapeQueryParameters3D.new()
 
 @onready var _camera: Camera3D = $Camera3D
@@ -39,8 +46,8 @@ func start_tracking(target: Node3D, helicopter: CharacterBody3D, dynamic_strike:
 	_target = target
 	_helicopter = helicopter
 	_dynamic_strike = dynamic_strike
-	var elevation := deg_to_rad(elevation_angle)
-	_boom_direction = Vector3(0.0, sin(elevation), cos(elevation))
+	_view_elevation = deg_to_rad(elevation_angle)
+	_boom_direction = Vector3(0.0, sin(_view_elevation), cos(_view_elevation))
 	_boom_fraction = 1.0
 	_obstruction_sweep.collision_mask = helicopter.collision_mask
 	_obstruction_sweep.exclude = [helicopter.get_rid()]
@@ -48,6 +55,8 @@ func start_tracking(target: Node3D, helicopter: CharacterBody3D, dynamic_strike:
 	global_rotation = Vector3(0.0, _desired_heading(), 0.0)
 	global_position = target.global_position
 	_camera.position = _boom_direction * distance
+	_previous_anchor = target.global_position
+	_previous_eye = _camera.global_position
 	_update_framing()
 	reset_physics_interpolation()
 	_camera.make_current()
@@ -62,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	if _dynamic_strike:
 		var heading_weight := 1.0 - exp(-heading_follow_response * delta)
 		global_rotation.y = lerp_angle(global_rotation.y, _desired_heading(), heading_weight)
-		_update_obstructed_boom(delta)
+	_update_obstructed_boom(delta)
 
 
 func _desired_heading() -> float:
@@ -78,24 +87,51 @@ func _update_framing() -> void:
 		(1.0 - 2.0 * target_viewport_y) * half_height,
 		-1.0,
 	).normalized()
-	var elevation := deg_to_rad(elevation_angle)
-	var horizontal := cos(elevation)
+	var horizontal := maxf(cos(_view_elevation), 0.0001)
 	var yaw := asin(clampf(framing_ray.x / horizontal, -1.0, 1.0))
-	var pitch := atan2(-sin(elevation), horizontal * cos(yaw))
+	var pitch := atan2(-sin(_view_elevation), horizontal * cos(yaw))
 	pitch -= atan2(framing_ray.y, -framing_ray.z)
 	_camera.rotation = Vector3(pitch, yaw, 0.0)
 	_camera.fov = field_of_view
+
+
+func _clear_fraction(anchor: Vector3, motion: Vector3) -> float:
+	_obstruction_sweep.transform = Transform3D(Basis.IDENTITY, anchor)
+	_obstruction_sweep.motion = motion
+	return get_world_3d().direct_space_state.cast_motion(_obstruction_sweep)[0]
 
 
 func _update_obstructed_boom(delta: float) -> void:
 	# Sweep from the live marker so position-follow lag cannot put the sweep origin inside a wall.
 	var anchor := _target.global_position
 	var desired_eye := to_global(_boom_direction * distance)
-	_obstruction_sweep.transform = Transform3D(Basis.IDENTITY, anchor)
-	_obstruction_sweep.motion = desired_eye - anchor
-	var safe_fraction := get_world_3d().direct_space_state.cast_motion(_obstruction_sweep)[0]
-
-	# Contract as soon as geometry blocks the boom and extend gradually once it clears.
+	var safe_fraction := _clear_fraction(anchor, desired_eye - anchor)
 	var recovery_weight := 1.0 - exp(-obstruction_recovery_response * delta)
-	_boom_fraction = minf(safe_fraction, lerpf(_boom_fraction, 1.0, recovery_weight))
-	_camera.global_position = anchor.lerp(desired_eye, _boom_fraction)
+	var requested_fraction := lerpf(_boom_fraction, 1.0, recovery_weight)
+	if obstruction_lookahead > 0.0:
+		var prediction_steps := obstruction_lookahead / delta
+		var future_anchor := anchor + (anchor - _previous_anchor) * prediction_steps
+		var future_eye := desired_eye + (desired_eye - _previous_eye) * prediction_steps
+		var future_clearance := _clear_fraction(future_anchor, future_eye - future_anchor)
+		if future_clearance < requested_fraction:
+			requested_fraction = move_toward(_boom_fraction, future_clearance, delta / obstruction_lookahead)
+	_previous_anchor = anchor
+	_previous_eye = desired_eye
+
+	# The live sweep always takes priority over prediction and recovery.
+	_boom_fraction = minf(safe_fraction, requested_fraction)
+	var offset := (desired_eye - anchor) * _boom_fraction
+	var elevation := deg_to_rad(elevation_angle)
+	var range_limit := minf(close_view_distance, distance)
+	if distance * _boom_fraction < range_limit:
+		# Retain the safe horizontal reach and recover framing with height.
+		# Use the nominal orbit for pitch so position-follow lag still works.
+		var reach := _boom_direction.z * distance * _boom_fraction
+		offset.y = sqrt(range_limit * range_limit - reach * reach)
+		elevation = atan2(offset.y, reach)
+		offset *= _clear_fraction(anchor, offset)
+
+	_camera.global_position = anchor + offset
+	if not is_equal_approx(elevation, _view_elevation):
+		_view_elevation = elevation
+		_update_framing()
