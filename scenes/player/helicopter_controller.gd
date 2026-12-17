@@ -6,13 +6,13 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 
 @export_group("Hybrid Flight")
 @export_range(1, 100, 0.1, "suffix:m/s") var hybrid_max_speed := 40.0
-@export_range(1, 100, 0.1, "suffix:m/s²") var hybrid_acceleration := 22.0
+@export_range(1, 100, 0.1, "suffix:m/s²") var hybrid_acceleration := 30.0
 @export var thrust_multiplier := 2.2
-@export var counter_thrust := 1.35
-@export var stop_drag_multiplier := 3.5
+@export var counter_thrust := 1.5
+@export var stop_drag_multiplier := 2.7
 ## How quickly the rotor thrust responds to changes in stick direction.
-@export_range(1, 40, 0.5, "suffix:1/s") var thrust_response := 16.0
-@export_range(1, 120, 1, "suffix:m/s²") var braking_limit := 58.0
+@export_range(1, 40, 0.5, "suffix:1/s") var thrust_response := 21.0
+@export_range(1, 120, 1, "suffix:m/s²") var braking_limit := 72.0
 @export var boosted_speed_multiplier := 1.6
 @export var stop_threshold := 0.05
 @export var min_altitude := 4.0
@@ -22,10 +22,10 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 @export var vertical_release_response := 11.0
 @export var heading_threshold := 3.0
 @export_range(0.1, 40, 0.1, "suffix:m/s") var heading_ramp := 8.0
-@export var heading_follow_rate := 5.5
+@export var heading_follow_rate := 7.5
 @export var idle_follow_rate := 1.6
-@export var max_turn_speed := 2.7
-@export_range(1, 40, 0.5, "suffix:1/s") var yaw_response := 14.0
+@export var max_turn_speed := 3.5
+@export_range(1, 40, 0.5, "suffix:1/s") var yaw_response := 18.0
 
 @export_group("Hybrid Tilt and Bob")
 @export var speed_pitch := 0.24
@@ -35,8 +35,8 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 @export var moving_bank := 0.22
 @export var combined_tilt_cap := 0.52
 @export var tilt_amount := 1.0
-@export var hybrid_pitch_response := 7.0
-@export var hybrid_roll_response := 8.0
+@export var hybrid_pitch_response := 10.0
+@export var hybrid_roll_response := 11.0
 @export var bob_rate := 2.2
 @export var bob_height := 0.07
 

@@ -2,7 +2,35 @@
 
 ## Current milestone
 
-**Phase 1D-2 · Desktop camera comparison ready for owner playtest.** Hybrid Arcade starts with Nuclear Strike — Original. Press F1 for Original, F2 for Hybrid Dynamic or V to cycle. Only the Hybrid rig listens. Movement remains at the refined 24273f2 settings, including progressive counter-thrust up to 1.35×.
+**Phase 1D-3 · Wider Nuclear Strike and faster Hybrid response verified on desktop.** Owner playtest pending. Start a fresh F5 run for the saved settings. Hybrid Arcade defaults to F1 Nuclear Strike Original. F2 selects Hybrid Dynamic and V cycles.
+
+### Phase 1D-3 measurements
+
+Godot 4.8 stable, 60 physics ticks/s, scripted input in the configured main scene. Compared with 44ef3be using the same local helicopter model. The screen footprint is the projected ModelRoot mesh bounds at 1280 × 720, excluding rotating blades. Heading times end within 5° of the requested direction. Reversal measures the first change of velocity sign.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Vertical FOV | 48° | 56° |
+| Rest elevation / range / horizontal | 40° / 40 m / 30.64 m | 40° / 40 m / 30.64 m |
+| Marker across / down | 50% / 58% | 50% / 58% |
+| Model bounds | 122 × 161 px | 103 × 135 px |
+| View width at marker depth | 63.16 m | 75.35 m |
+| Speed at 0.10 / 0.25 / 0.50 / 1 s (m/s) | 2.69 / 8.82 / 17.52 / 28.38 | 4.18 / 12.32 / 22.36 / 32.85 |
+| Time to 20 / 36 m/s | 0.60 / 1.82 s | 0.43 / 1.33 s |
+| Speed at 6 s | 39.98 m/s | 40.00 m/s |
+| Stop time / travel | 1.30 s / 16.27 m | 1.32 s / 13.32 m |
+| Reversal / 180° heading | 0.75 / 2.07 s | 0.60 / 1.60 s |
+| 45° / 90° heading | 1.85 / 2.17 s | 1.35 / 1.60 s |
+| Peak yaw rate | 154.70°/s | 200.53°/s |
+| Nose down at 0.10 s / cruise | 4.53° / 13.75° | 7.33° / 13.75° |
+| Peak braking nose up / 90° bank | 10.66° / 17.30° | 10.30° / 20.25° |
+| Maximum jink | 64 m/s | 64 m/s |
+
+- From rest, forward, right and diagonal taps of 0.10 and 0.25 s traveled 1.56 and 4.53 m through settling. A 0.50 s tap traveled 11.58 m forward or sideways and 11.14 m diagonally in the street. Eight alternating corrections settled level at zero speed. Simulated 30% and 60% stick produced 4.99 and 19.99 m/s.
+- A 730-tick replay matched flight transforms, velocity, acceleration, yaw, shake and jink state with and without 15 switches. Mouse, Q/E, Escape, click, F1/F2/V, 4–75 m altitude, roof contact, wall sliding, blocked yaw, angle wrap, both jinks and legacy profiles were exercised. Across 996 scripted ApartmentsWest, TowerEast and ObstacleCourse samples the camera and marker ray stayed clear and bounds stayed in frame. Walls sometimes obscured individual mesh centers.
+- Fixed 30, 60 and 120 FPS runs matched acceleration and stopping results. At 1280 × 720 GL Compatibility on Intel Iris Xe, 2.5 s desktop samples averaged 59.67 FPS Original, 58.00 Dynamic and 59.22 switching. Direct launch exited cleanly. Godot AI MCP inspected the existing 48° editor session and returned no new errors. Separate native runs verified the saved 56° build. Physical controller, browser and subjective feel await testing.
+- [Matched hover and street views](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/flight-refinement/FOV.jpg>) show the extra side clearance and smaller silhouette. [Side-by-side flight](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/flight-refinement/flight-comparison.mp4>) uses an urban start with Original left and Dynamic right. [All captures](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/flight-refinement>) include acceleration, banking, full speed and the obstacle course.
+- Playtest quick lateral taps in the street, hold W then D and S, release near a building and compare stopping precision. Switch with V mid-turn and jink. Judge silhouette size, banking and idle nose recovery.
 
 ### Camera presets
 
@@ -10,7 +38,7 @@ Select HybridCameraRig → Camera Presets to set the startup preset, edit either
 
 | Preset | Horizontal orbit | Height ratio | Vertical FOV | Lead | Aim offset |
 | --- | --- | --- | --- | --- | --- |
-| Original | 30.6418 m | 0.8391 | 48° | 0.08 s | 3.51 m |
+| Original | 30.6418 m | 0.8391 | 56° | 0.08 s | 4.14625 m |
 | Dynamic | 30–39 m | 0.42 | 62–75° | 0.22 s | 2 m |
 
 ### Phase 1D-2 desktop checks
@@ -43,11 +71,11 @@ Distances below use the physical marker. Error is the smoothed target’s distan
 Main spawns the helicopter at 9 m, unlocks Y for profile 2, disables legacy tracking, and starts HybridCameraRig with the body, CameraTarget, 40 m/s normal limit and launch yaw. The rig updates movement_yaw before flight physics and tracks accepted motion at priority 10. The controller follows travel above 3 m/s and returns to view yaw when idle. Each successful jink signals the existing camera shake once.
 
 - WASD, arrows, left stick or D-pad fly relative to the view. Space climbs and C or Left Ctrl descends. Mouse X or Q/E orbits. Escape releases capture and left click recaptures it.
-- Hybrid Flight eases horizontal acceleration at 16/s and caps it at 58 m/s². Opposing input progressively increases thrust up to 1.35×. Release uses 3.5× drag with a 0.05 m/s cutoff. Heading eases toward travel at up to 2.7 rad/s. The 4–75 m limits reference arena Y = 0. Vertical speed approaches ±16 m/s at 7/s and settles at 11/s. Walls and roofs use 3D sliding collision.
+- Hybrid Flight uses acceleration 30 × thrust multiplier 2.2, counter-thrust up to 1.5×, release drag 2.7×, response 21/s and a 72 m/s² limit. Heading follows at 7.5/s with yaw response 18/s and a 3.5 rad/s cap. Pitch and roll respond at 10/s and 11/s. The 4–75 m limits reference arena Y = 0. Vertical speed approaches ±16 m/s at 7/s and settles at 11/s. Walls and roofs use 3D sliding collision.
 - Pitch and bank follow horizontal acceleration projected onto the helicopter’s axes. Travel speed adds forward pitch and accepted turns add bank. VisualRoot alone receives the 0.52 rad combined tilt limit, 0.07 m bob and separate barrel roll. Left Shift adds 26 m/s toward input or local right, capped at 64 m/s with a 0.8 s cooldown. Show Temp Tilt Debug is off by default.
 - At the 4 m floor, rotor spar and tip bounds crossed the ground during a jink roll. The fuselage collider stays upright. Check this visually before approving minimum altitude.
 
-### Hybrid handling refinement
+### Earlier Hybrid handling refinement
 
 Godot 4.8 at 60 Hz measured 40.00 m/s cruise, 13.75° nose down and a 16.28 m stop in 1.30 s. Previous values were 39.60 m/s, 29.60° and 10.57 m in 1.85 s. In matched input runs, peak release deceleration fell from 139 to 58 m/s², right-turn bank from 34° to 17° and reversal yaw rate from 258 to 155°/s. The 48° view, altitude limits, roof stop, wall slide, simulated stick, jink and legacy profiles were exercised again. [Flight recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/hybrid/smooth-flight.mp4>). Playtest the extra stopping distance and turn response near buildings.
 
