@@ -9,9 +9,13 @@
 Main spawns the helicopter at 9 m, unlocks Y for profile 2, disables legacy tracking, and starts HybridCameraRig with the body, CameraTarget, 40 m/s normal limit and launch yaw. The rig updates movement_yaw before flight physics and tracks accepted motion at priority 10. The controller follows travel above 3 m/s and returns to view yaw when idle. Each successful jink signals the existing camera shake once.
 
 - WASD, arrows, left stick or D-pad fly relative to the view. Space climbs and C or Left Ctrl descends. Mouse X or Q/E orbits. Escape releases capture and left click recaptures it.
-- Hybrid Flight applies thrust (22 × 2.2), 1.7× opposing thrust, exponential drag and 3× release drag with a 0.05 m/s cutoff. The 4–75 m limits reference arena Y = 0. Vertical speed approaches ±16 m/s at 7/s and settles at 11/s. Walls and roofs use 3D sliding collision.
-- Hybrid Tilt and Bob limits pitch and bank together to 0.62 rad before scaling by 1.3. VisualRoot alone receives the smoothed tilt, 0.12 m bob and separate barrel roll. Left Shift adds 26 m/s toward input or local right, capped at 64 m/s with a 0.8 s cooldown. Show Temp Tilt Debug is off by default.
+- Hybrid Flight eases horizontal acceleration at 16/s and caps it at 58 m/s². Opposing input progressively increases thrust up to 1.35×. Release uses 3.5× drag with a 0.05 m/s cutoff. Heading eases toward travel at up to 2.7 rad/s. The 4–75 m limits reference arena Y = 0. Vertical speed approaches ±16 m/s at 7/s and settles at 11/s. Walls and roofs use 3D sliding collision.
+- Pitch and bank follow horizontal acceleration projected onto the helicopter’s axes. Travel speed adds forward pitch and accepted turns add bank. VisualRoot alone receives the 0.52 rad combined tilt limit, 0.07 m bob and separate barrel roll. Left Shift adds 26 m/s toward input or local right, capped at 64 m/s with a 0.8 s cooldown. Show Temp Tilt Debug is off by default.
 - At the 4 m floor, rotor spar and tip bounds crossed the ground during a jink roll. The fuselage collider stays upright. Check this visually before approving minimum altitude.
+
+### Hybrid handling refinement
+
+Godot 4.8 at 60 Hz measured 40.00 m/s cruise, 13.75° nose down and a 16.28 m stop in 1.30 s. Previous values were 39.60 m/s, 29.60° and 10.57 m in 1.85 s. In matched input runs, peak release deceleration fell from 139 to 58 m/s², right-turn bank from 34° to 17° and reversal yaw rate from 258 to 155°/s. The 48° view, altitude limits, roof stop, wall slide, simulated stick, jink and legacy profiles were exercised again. [Flight recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/hybrid/smooth-flight.mp4>). Playtest the extra stopping distance and turn response near buildings.
 
 ### Integrated verification before the framing change · 2026-12-18
 

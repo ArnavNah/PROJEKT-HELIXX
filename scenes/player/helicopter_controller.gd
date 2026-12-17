@@ -8,8 +8,11 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 @export_range(1, 100, 0.1, "suffix:m/s") var hybrid_max_speed := 40.0
 @export_range(1, 100, 0.1, "suffix:m/s²") var hybrid_acceleration := 22.0
 @export var thrust_multiplier := 2.2
-@export var counter_thrust := 1.7
-@export var stop_drag_multiplier := 3.0
+@export var counter_thrust := 1.35
+@export var stop_drag_multiplier := 3.5
+## How quickly the rotor thrust responds to changes in stick direction.
+@export_range(1, 40, 0.5, "suffix:1/s") var thrust_response := 16.0
+@export_range(1, 120, 1, "suffix:m/s²") var braking_limit := 58.0
 @export var boosted_speed_multiplier := 1.6
 @export var stop_threshold := 0.05
 @export var min_altitude := 4.0
@@ -19,27 +22,23 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 @export var vertical_release_response := 11.0
 @export var heading_threshold := 3.0
 @export_range(0.1, 40, 0.1, "suffix:m/s") var heading_ramp := 8.0
-@export var heading_follow_rate := 9.0
-@export var idle_follow_rate := 2.0
-@export var max_turn_speed := 4.5
+@export var heading_follow_rate := 5.5
+@export var idle_follow_rate := 1.6
+@export var max_turn_speed := 2.7
+@export_range(1, 40, 0.5, "suffix:1/s") var yaw_response := 14.0
 
 @export_group("Hybrid Tilt and Bob")
-@export var accel_response := 8.0
-@export_range(0.1, 100, 0.1, "suffix:m/s²") var accel_scale := 30.0
-@export var speed_pitch := 0.26
-@export var input_pitch := 0.14
-@export var acceleration_pitch := 0.12
-@export var speed_bank := 0.35
-@export var input_bank := 0.22
+@export var speed_pitch := 0.24
+@export var acceleration_pitch := 0.30
+@export var acceleration_bank := 0.32
 @export_range(0.1, 10, 0.1, "suffix:rad/s") var turn_rate_scale := 2.5
-@export var idle_bank := 0.18
-@export var moving_bank := 0.30
-@export var combined_tilt_cap := 0.62
-@export var tilt_amount := 1.3
-@export var hybrid_pitch_response := 11.0
-@export var hybrid_roll_response := 12.0
+@export var moving_bank := 0.22
+@export var combined_tilt_cap := 0.52
+@export var tilt_amount := 1.0
+@export var hybrid_pitch_response := 7.0
+@export var hybrid_roll_response := 8.0
 @export var bob_rate := 2.2
-@export var bob_height := 0.12
+@export var bob_height := 0.07
 
 @export_group("Hybrid Jink")
 @export var jink_impulse := 26.0
@@ -76,8 +75,8 @@ var _cooldown := 0.0
 var _roll_elapsed := 0.0
 var _roll_sign := 0.0
 var _bob_phase := 0.0
-var _last_forward_speed := 0.0
-var _forward_acceleration := 0.0
+var _flight_acceleration := Vector3.ZERO
+var _turn_velocity := 0.0
 
 var _visual_tilt := Vector2.ZERO
 var _local_motion := Vector2.ZERO
@@ -127,11 +126,18 @@ func _fly_hybrid(delta: float) -> void:
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var thrust := hybrid_acceleration * thrust_multiplier
 	var drag := thrust / hybrid_max_speed
-	var boost := counter_thrust if direction.dot(horizontal) < 0.0 else 1.0
-	horizontal += direction * thrust * boost * delta
-	horizontal *= exp(-drag * delta) if moving else exp(-drag * stop_drag_multiplier * delta)
-	if not moving and horizontal.length() < stop_threshold:
+	# Ease into opposing thrust instead of switching the gain at a right-angle turn.
+	var opposition := clampf(-direction.dot(horizontal) / hybrid_max_speed, 0.0, 1.0)
+	var demand := direction * thrust * lerpf(1.0, counter_thrust, opposition)
+	var resistance := drag if moving else drag * stop_drag_multiplier
+	var requested := (demand - horizontal * resistance).limit_length(braking_limit)
+	_flight_acceleration = _flight_acceleration.lerp(requested, 1.0 - exp(-thrust_response * delta))
+	var next_velocity := horizontal + _flight_acceleration * delta
+	if not moving and (next_velocity.length() < stop_threshold or next_velocity.dot(horizontal) <= 0.0):
 		horizontal = Vector3.ZERO
+		_flight_acceleration = Vector3.ZERO
+	else:
+		horizontal = next_velocity
 
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if Input.is_action_just_pressed(&"jink") and is_zero_approx(_cooldown):
@@ -158,10 +164,12 @@ func _fly_hybrid(delta: float) -> void:
 			var normal := get_slide_collision(index).get_normal()
 			if velocity.dot(normal) < 0.0:
 				velocity = velocity.slide(normal)
+			if _flight_acceleration.dot(normal) < 0.0:
+				_flight_acceleration = _flight_acceleration.slide(normal)
 
 	horizontal = Vector3(velocity.x, 0.0, velocity.z)
 	var yaw_rate := _follow_travel(horizontal, moving, delta)
-	_update_hybrid_visuals(horizontal, direction, yaw_rate, delta)
+	_update_hybrid_visuals(horizontal, yaw_rate, delta)
 
 
 func _follow_travel(horizontal: Vector3, moving: bool, delta: float) -> float:
@@ -173,26 +181,28 @@ func _follow_travel(horizontal: Vector3, moving: bool, delta: float) -> float:
 		target = atan2(-horizontal.x, -horizontal.z)
 		rate = clampf((speed - heading_threshold) / heading_ramp, 0.0, 1.0) * heading_follow_rate
 	elif moving:
-		return 0.0
-	var step := angle_difference(yaw, target) * (1.0 - exp(-rate * delta))
-	var limit := max_turn_speed * delta
-	_try_heading(yaw + clampf(step, -limit, limit))
-	return angle_difference(yaw, global_rotation.y) / delta
+		target = yaw
+	var error := angle_difference(yaw, target)
+	var desired_rate := clampf(error * rate, -max_turn_speed, max_turn_speed)
+	_turn_velocity = lerpf(_turn_velocity, desired_rate, 1.0 - exp(-yaw_response * delta))
+	var step := _turn_velocity * delta
+	if step * error >= 0.0 and absf(step) > absf(error):
+		step = error
+	_try_heading(yaw + step)
+	_turn_velocity = angle_difference(yaw, global_rotation.y) / delta
+	return _turn_velocity
 
 
-func _update_hybrid_visuals(horizontal: Vector3, direction: Vector3, yaw_rate: float, delta: float) -> void:
+func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, delta: float) -> void:
 	var forward := -global_basis.z
 	var right := global_basis.x
 	var forward_speed := horizontal.dot(forward)
-	var acceleration_sample := (forward_speed - _last_forward_speed) / delta
-	_last_forward_speed = forward_speed
-	_forward_acceleration = lerpf(_forward_acceleration, acceleration_sample, 1.0 - exp(-accel_response * delta))
-	var normalized_accel := clampf(_forward_acceleration / accel_scale, -1.0, 1.0)
+	# Project world acceleration after turning so yaw alone cannot create a pitch kick.
+	var force := _flight_acceleration / braking_limit
 	var speed_ratio := minf(horizontal.length() / hybrid_max_speed, 1.0)
-	var pitch := -forward_speed / hybrid_max_speed * speed_pitch - direction.dot(forward) * input_pitch
-	pitch -= normalized_accel * acceleration_pitch
-	var roll := -horizontal.dot(right) / hybrid_max_speed * speed_bank - direction.dot(right) * input_bank
-	roll += clampf(yaw_rate / turn_rate_scale, -1.0, 1.0) * (idle_bank + moving_bank * speed_ratio)
+	var pitch := -forward_speed / hybrid_max_speed * speed_pitch - force.dot(forward) * acceleration_pitch
+	var roll := -force.dot(right) * acceleration_bank
+	roll += clampf(yaw_rate / turn_rate_scale, -1.0, 1.0) * moving_bank * speed_ratio
 	var target := Vector2(pitch, roll).limit_length(combined_tilt_cap) * tilt_amount
 	if not flight_animation_enabled:
 		target = Vector2.ZERO
