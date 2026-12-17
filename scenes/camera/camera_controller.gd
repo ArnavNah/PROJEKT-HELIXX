@@ -1,6 +1,7 @@
 extends Node3D
 
 const CAMERA_CLEARANCE := 0.65
+const ClearanceSweep := preload("res://scenes/camera/camera_clearance_sweep.gd")
 
 @export_group("Nuclear Strike View")
 ## Angle of the camera's position above the target's horizontal plane.
@@ -30,15 +31,12 @@ var _boom_fraction := 1.0
 var _view_elevation: float
 var _previous_anchor: Vector3
 var _previous_eye: Vector3
-var _obstruction_sweep := PhysicsShapeQueryParameters3D.new()
+var _obstruction_sweep := ClearanceSweep.new()
 
 @onready var _camera: Camera3D = $Camera3D
 
 
 func _ready() -> void:
-	var clearance := SphereShape3D.new()
-	clearance.radius = CAMERA_CLEARANCE
-	_obstruction_sweep.shape = clearance
 	get_viewport().size_changed.connect(_update_framing)
 
 
@@ -49,8 +47,7 @@ func start_tracking(target: Node3D, helicopter: CharacterBody3D, dynamic_strike:
 	_view_elevation = deg_to_rad(elevation_angle)
 	_boom_direction = Vector3(0.0, sin(_view_elevation), cos(_view_elevation))
 	_boom_fraction = 1.0
-	_obstruction_sweep.collision_mask = helicopter.collision_mask
-	_obstruction_sweep.exclude = [helicopter.get_rid()]
+	_obstruction_sweep.configure(CAMERA_CLEARANCE, helicopter.collision_mask, helicopter.get_rid())
 
 	global_rotation = Vector3(0.0, _desired_heading(), 0.0)
 	global_position = target.global_position
@@ -96,9 +93,7 @@ func _update_framing() -> void:
 
 
 func _clear_fraction(anchor: Vector3, motion: Vector3) -> float:
-	_obstruction_sweep.transform = Transform3D(Basis.IDENTITY, anchor)
-	_obstruction_sweep.motion = motion
-	return get_world_3d().direct_space_state.cast_motion(_obstruction_sweep)[0]
+	return _obstruction_sweep.clear_fraction(get_world_3d().direct_space_state, anchor, motion)
 
 
 func _update_obstructed_boom(delta: float) -> void:

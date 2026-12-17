@@ -2,7 +2,57 @@
 
 ## Current milestone
 
-**Phase 1C, checkpoint 1C-3 · Visual flight tilt and banking.** Horizontal flight, camera profiles, and visual tilt are implemented and have recorded technical checks. Phase 1C remains open for owner approval of flight feel, banking, and camera behavior. The [roadmap](ROADMAP.md) tracks milestone scope and status.
+**Phase 1D · Smooth follow camera component verified.** Integration is blocked on the approved Phase 1C-4 Hybrid flight implementation. At baseline `d966193`, Main exposed Dynamic Strike and Modern Arcade and the controller had no Hybrid movement yaw, vertical controls, or jink signal. The saved scene still starts in Dynamic Strike. The [roadmap](ROADMAP.md) tracks milestone status.
+
+## Phase 1D camera handoff
+
+[`HybridCameraRig`](scenes/camera/hybrid_camera_rig.tscn) is a separate, inactive sibling under Main. Its [controller](scenes/camera/hybrid_camera_controller.gd) starts after spawn through `start_tracking(CameraTarget, helicopter, normal_max_speed, initial_yaw)`. It latches `movement_yaw` before flight physics and follows the latest accepted position at physics priority 10. Initialization places the eye and resets interpolation immediately. Once the approved controller is available, bind its movement yaw to `movement_yaw`, connect `jinked` to `play_jink_shake`, and select the Hybrid rig only for Hybrid Arcade. Dynamic Strike and Modern Arcade retain their original rig and movement mappings.
+
+- **Controls when activated.** Mouse X or Q/E rotates the view. Escape releases capture and a left click recaptures it. Focus loss releases capture. Browser capture is click-initiated.
+- **Camera Feel.** Follow response 12 s⁻¹. Actual horizontal velocity adds 0.22 s of lead capped at 9 m. Normalized speed changes the horizontal orbit from 30 to 39 m, with height 0.42× radius and distance response 6 s⁻¹. Aim is raised 2 m. Vertical FOV moves from 62° to 75° at 3 s⁻¹. Yaw uses 1.8 rad/s on keys and 0.0025 rad/pixel on mouse. World up keeps roll at zero.
+- **Clearance and shake.** A shared 0.65 m sphere sweep excludes the helicopter and uses its collision mask. Hybrid predicts 0.2 s of motion, retracts and lifts toward a preferred 24 m range, then recovers at 6 s⁻¹. The live sweep can shorten that range. The positional shake is capped at 0.7 m and decays at 2.5 m/s. The shake offset is swept and leaves the tracked point, yaw, and orientation alone.
+
+### Observed component checks
+
+Godot 4.8 stable ran the saved main scene and an external camera harness. The harness activated the rig explicitly, moved the helicopter along measured paths, and invoked the shake hook directly. In a rendered run, relative mouse motion turned the camera 1 rad and Q/E each turned it 0.9 rad in 0.5 s. Escape, click recapture, and a simulated focus-loss event kept the released or recaptured yaw stable. The shake returned to zero within 17 ticks at 60 Hz and disabled at amplitude zero. Both legacy profiles passed movement and yaw checks. Native startup and runtime logs contained no errors.
+
+Godot AI MCP read the live editor before and after the changes. The editor logged three load errors when it reloaded Main before its new camera script was saved. With the script in place, MCP reopened Main, found both rigs, and returned no further editor errors.
+
+Horizontal distance and height here are measured from the physical marker. Follow error is the distance from the smoothed point to the marker plus intentional lead.
+
+| Condition | Horizontal | Range | Height | FOV | Follow error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hover | 30.00 m | 32.54 m | 12.60 m | 62.00° | 0.00 m |
+| Slow, 10 m/s | 30.59 m | 33.42 m | 13.46 m | 64.81° | 0.75 m |
+| Maximum test speed, 44 m/s | 33.31 m | 37.12 m | 16.38 m | 74.99° | 3.31 m |
+| First hard-stop tick | 42.80 m | 45.70 m | 16.02 m | 74.37° | 4.66 m |
+| Synthetic shake | 29.80 m | 32.58 m | 13.16 m | 62.00° | 0.00 m |
+| ApartmentsWest approach | 0.03 m | 24.00 m | 24.00 m | 68.31° | 1.65 m |
+
+The first forced full-speed reversal measured 12.63 m of follow error. After stopping, the camera returned to the hover pose and drifted by less than 1 mm over the next 70 ticks. Vertical-only movement left speed FOV at 62°. Fixed 30, 60, and 120 FPS test runs produced the same measurements to the precision shown.
+
+| Obstruction pass | Closest range | Largest tick | Ticks with a covered mesh center |
+| --- | ---: | ---: | ---: |
+| ApartmentsWest north approach | 24.00 m | 1.51 m | 0 / 71 |
+| ApartmentsWest face and corners | 24.00 m | 4.04 m | 15 / 180 |
+| TowerEast north approach | 24.00 m | 3.03 m | 5 / 72 |
+| TowerEast 360° orbit | 24.00 m | 3.90 m | 0 / 240 |
+| Urban street, low | 23.95 m | 3.33 m | 3 / 180 |
+| Urban approach, 47 m | 33.04 m | 0.70 m | 6 / 70 |
+| ObstacleCourse west wall | 24.00 m | 1.39 m | 87 / 115 |
+| AltitudeTestZone structure | 33.38 m | 1.16 m | 9 / 65 |
+
+All 993 scripted obstruction samples had clear camera spheres and marker rays. Mesh bounds stayed in frame. Partial geometry occlusion remains near walls, most often on the ObstacleCourse pass. The camera returned to an open view after clearing the urban street.
+
+At 1280 × 720 on Intel Iris Xe with GL Compatibility and default VSync, 2.5 s desktop samples averaged 60.00 FPS on legacy hover, 60.04 FPS on the camera component at hover, and 60.02 FPS orbiting TowerEast. The two component samples had 16.67 ms 95th-percentile frame times.
+
+The [motion recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1d/camera-component-motion.mp4>) includes the preceding camera and explicitly activated component, with a synthetic shake. Its folder contains the matching 1280 × 720 stills. Browser export, actual Hybrid inputs and jink signal, real window focus switching, and owner camera-feel approval remain pending.
+
+### Phase 1D manual checkpoint after integration
+
+1. Start the saved main scene. Confirm it opens on Hybrid with immediate framing and run Dynamic Strike and Modern Arcade once to confirm their controls.
+2. Hover and hold W, rotate continuously with mouse or Q/E, add A or D, reverse, then release. Check screen-relative steering, level view, and settling. Try Escape, click recapture, and Alt+Tab.
+3. Fly low and high past ApartmentsWest and TowerEast, through a street and the ObstacleCourse. Try a jink beside a corner and during open flight. Check clearance, comfort of contraction and recovery, and silhouette visibility. Repeat pointer capture in a web export.
 
 ## Current implementation
 
@@ -66,7 +116,7 @@ Godot AI MCP confirmed both pivots turning during forward flight at 9 m and the 
 
 Two 60 Hz approaches per profile started at X = 192 and 289, Y = 6, Z = −282. Reverse, diagonal slide, departure, turning and release produced 1,580 physics samples with clear eye-to-marker rays and all helicopter mesh bounding-box corners inside the viewport. Modern Arcade held launch yaw. All four spawn markers gave clear 40 m views at 6 m hover height. Both profiles reached 40 m/s forward and stopped after release. Godot AI MCP launched the main scene, confirmed the camera settings and forward movement, and reported no game errors in the sampled run. The editor responded after stopping. See [earlier tilt measurements](#runtime-measurements) for the flight baseline.
 
-## Next task
+## Legacy flight playtest
 
 Owner playtest for Phase 1C-3. Start with Dynamic Strike. Keep both profiles available, with Dynamic Strike as the default, until the owner chooses a direction.
 

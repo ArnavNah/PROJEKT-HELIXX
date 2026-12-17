@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://qrcxhkd2e8pm" path="res://scenes/main.gd" id="1_sugp2"]
 [ext_resource type="PackedScene" uid="uid://bnyfq4en6v3ec" path="res://scenes/player/helicopter.tscn" id="3_jyhfs"]
 [ext_resource type="PackedScene" path="res://scenes/camera/camera_rig.tscn" id="4_camera_rig"]
+[ext_resource type="PackedScene" path="res://scenes/camera/hybrid_camera_rig.tscn" id="5_hybrid_camera_rig"]
 
 [node name="Main" type="Node" unique_id=377288843]
 script = ExtResource("1_sugp2")
@@ -20,3 +21,5 @@ far = 1500.0
 [node name="Helicopter" parent="." unique_id=1934284778 instance=ExtResource("3_jyhfs")]
 
 [node name="CameraRig" parent="." unique_id=2121672487 instance=ExtResource("4_camera_rig")]
+
+[node name="HybridCameraRig" parent="." instance=ExtResource("5_hybrid_camera_rig")]
