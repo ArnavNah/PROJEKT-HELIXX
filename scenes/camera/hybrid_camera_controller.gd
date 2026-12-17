@@ -3,30 +3,28 @@ extends Node3D
 const ClearanceSweep := preload("res://scenes/camera/camera_clearance_sweep.gd")
 const FOCUS_EPSILON := 0.001
 
-@export_group("Camera Feel")
-## Exponential response of the predicted tracking point.
-@export_range(0.1, 40.0, 0.1, "suffix:1/s") var follow_lag := 12.0
-## Seconds of actual horizontal travel included in the tracking point.
-@export_range(0.0, 1.0, 0.01, "suffix:s") var look_ahead := 0.22
-@export_range(0.0, 30.0, 0.1, "suffix:m") var max_look_ahead := 9.0
-## Horizontal orbit radius at rest, measured before obstruction handling.
-@export_range(1.0, 100.0, 0.1, "suffix:m") var base_distance := 30.0
-@export_range(0.0, 50.0, 0.1, "suffix:m") var speed_distance := 9.0
-## Height above the tracking point per metre of horizontal orbit radius.
-@export_range(0.05, 2.0, 0.01) var height_ratio := 0.42
-@export_range(0.1, 20.0, 0.1, "suffix:1/s") var distance_response := 6.0
-## Vertical field of view at rest.
-@export_range(1.0, 120.0, 0.5, "degrees") var base_fov := 62.0
-## Additional vertical field of view at normal maximum speed.
-@export_range(0.0, 45.0, 0.5, "degrees") var speed_fov := 13.0
-@export_range(0.1, 20.0, 0.1, "suffix:1/s") var fov_response := 3.0
-@export_range(0.0, 10.0, 0.1, "suffix:m") var target_height_offset := 2.0
+const Preset := preload("res://resources/camera/camera_preset.gd")
+
+enum CameraPreset { NUCLEAR_STRIKE_ORIGINAL, HYBRID_DYNAMIC }
+
+@export_group("Camera Presets")
+@export var default_camera_preset := CameraPreset.NUCLEAR_STRIKE_ORIGINAL
+@export var nuclear_strike_original: Preset = preload("res://resources/camera/nuclear_strike_original.tres")
+@export var hybrid_dynamic: Preset = preload("res://resources/camera/hybrid_dynamic.tres")
+
+## Time to blend views. Zero applies the selected view on the next physics tick.
+@export_range(0.0, 2.0, 0.01, "suffix:s") var preset_transition_duration := 0.35
+@export var show_camera_preset_indicator := true
+
+@export_group("Shared Camera Shake")
 @export_range(0.0, 2.0, 0.01, "suffix:m") var shake_on_jink := 0.7
 ## Shake amplitude removed per second.
 @export_range(0.1, 10.0, 0.1, "suffix:m/s") var shake_decay := 2.5
+@export_group("Shared Camera Controls")
 ## Horizontal rotation per screen pixel of captured relative mouse motion.
 @export_range(0.0001, 0.02, 0.0001, "suffix:rad/px") var mouse_sensitivity := 0.0025
 @export_range(0.0, 6.0, 0.01, "suffix:rad/s") var key_turn_rate := 1.8
+@export_group("Shared Camera Obstruction")
 ## Preferred slant range in tight spaces. The live clearance sweep can shorten it.
 @export_range(0.0, 50.0, 0.1, "suffix:m") var preferred_min_distance := 24.0
 @export_range(0.1, 2.0, 0.01, "suffix:m") var camera_clearance_radius := 0.65
@@ -38,6 +36,14 @@ const FOCUS_EPSILON := 0.001
 var movement_yaw: float:
 	get:
 		return _yaw
+
+var active_preset := CameraPreset.NUCLEAR_STRIKE_ORIGINAL
+var _settings := Preset.new()
+var _blend := 0.0
+var _blend_start := 0.0
+var _transition_progress := 1.0
+var _distance_speed := 0.0
+var _fov_speed := 0.0
 
 var _target: Node3D
 var _helicopter: CharacterBody3D
@@ -68,13 +74,21 @@ func start_tracking(
 	target: Node3D, helicopter: CharacterBody3D, normal_max_speed: float, initial_yaw: float
 ) -> void:
 	stop_tracking()
+	if nuclear_strike_original == null or hybrid_dynamic == null:
+		push_error("HybridCameraRig requires both camera preset resources.")
+		return
+	active_preset = default_camera_preset
+	_transition_progress = 1.0
+	_distance_speed = 0.0
+	_fov_speed = 0.0
+	_apply_blend(float(active_preset))
 	_target = target
 	_helicopter = helicopter
 	_normal_max_speed = maxf(normal_max_speed, FOCUS_EPSILON)
 	_yaw = wrapf(initial_yaw, -PI, PI)
 	_previous_body_position = helicopter.global_position
 	_smoothed_target = target.global_position
-	_horizontal_distance = maxf(base_distance, 1.0)
+	_horizontal_distance = maxf(_settings.base_distance, 1.0)
 	_obstruction_fraction = 1.0
 	_shake_amplitude = 0.0
 	_sweep.configure(maxf(camera_clearance_radius, 0.1), helicopter.collision_mask, helicopter.get_rid())
@@ -96,6 +110,7 @@ func stop_tracking() -> void:
 		get_tree().physics_frame.disconnect(_update_movement_yaw)
 		get_window().focus_exited.disconnect(_release_mouse)
 	_release_mouse()
+	$PresetIndicator.hide()
 	_yaw_rate = 0.0
 	set_physics_process(false)
 	set_process_input(false)
@@ -119,7 +134,16 @@ func play_jink_shake() -> void:
 func _input(event: InputEvent) -> void:
 	if not get_window().has_focus():
 		return
-	if event.is_action_pressed(&"ui_cancel") and _owns_mouse_capture:
+	if event.is_action_pressed(&"camera_preset_nuclear_strike"):
+		_select_preset(CameraPreset.NUCLEAR_STRIKE_ORIGINAL)
+	elif event.is_action_pressed(&"camera_preset_hybrid_dynamic"):
+		_select_preset(CameraPreset.HYBRID_DYNAMIC)
+	elif event.is_action_pressed(&"camera_cycle_preset"):
+		if active_preset == CameraPreset.HYBRID_DYNAMIC:
+			_select_preset(CameraPreset.NUCLEAR_STRIKE_ORIGINAL)
+		else:
+			_select_preset(CameraPreset.HYBRID_DYNAMIC)
+	elif event.is_action_pressed(&"ui_cancel") and _owns_mouse_capture:
 		_release_mouse()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -133,6 +157,54 @@ func _input(event: InputEvent) -> void:
 			_discard_capture_motion = false
 		else:
 			_mouse_pixels += event.screen_relative.x
+
+
+func _select_preset(preset: CameraPreset) -> void:
+	if active_preset == preset:
+		return
+	active_preset = preset
+	_blend_start = _blend
+	_transition_progress = 0.0
+	if show_camera_preset_indicator:
+		$PresetIndicator.text = "F2 · HYBRID DYNAMIC" if preset == CameraPreset.HYBRID_DYNAMIC else "F1 · NUCLEAR STRIKE"
+		$PresetIndicator.show()
+		$HideIndicator.start()
+
+
+func _apply_blend(weight: float) -> void:
+	_blend = weight
+	var original := nuclear_strike_original
+	var dynamic := hybrid_dynamic
+	_settings.follow_lag = lerpf(original.follow_lag, dynamic.follow_lag, weight)
+	_settings.look_ahead = lerpf(original.look_ahead, dynamic.look_ahead, weight)
+	_settings.max_look_ahead = lerpf(original.max_look_ahead, dynamic.max_look_ahead, weight)
+	_settings.base_distance = lerpf(original.base_distance, dynamic.base_distance, weight)
+	_settings.speed_distance = lerpf(original.speed_distance, dynamic.speed_distance, weight)
+	_settings.height_ratio = lerpf(original.height_ratio, dynamic.height_ratio, weight)
+	_settings.distance_response = lerpf(original.distance_response, dynamic.distance_response, weight)
+	_settings.base_fov = lerpf(original.base_fov, dynamic.base_fov, weight)
+	_settings.speed_fov = lerpf(original.speed_fov, dynamic.speed_fov, weight)
+	_settings.fov_response = lerpf(original.fov_response, dynamic.fov_response, weight)
+	_settings.target_height_offset = lerpf(original.target_height_offset, dynamic.target_height_offset, weight)
+
+
+func _lead(horizontal_velocity: Vector3) -> Vector3:
+	var prediction := horizontal_velocity * maxf(_settings.look_ahead, 0.0)
+	return prediction.limit_length(maxf(_settings.max_look_ahead, 0.0))
+
+
+func _advance_transition(delta: float, horizontal_velocity: Vector3) -> void:
+	if _transition_progress >= 1.0:
+		return
+	var previous_lead := _lead(horizontal_velocity)
+	if preset_transition_duration <= 0.0:
+		_transition_progress = 1.0
+	else:
+		_transition_progress = minf(1.0, _transition_progress + delta / preset_transition_duration)
+	var weight := smoothstep(0.0, 1.0, _transition_progress)
+	_apply_blend(lerpf(_blend_start, float(active_preset), weight))
+	# Apply only the change in prediction from switching. Flight lag remains continuous.
+	_smoothed_target += _lead(horizontal_velocity) - previous_lead
 
 
 func _capture_mouse() -> void:
@@ -173,26 +245,26 @@ func _physics_process(delta: float) -> void:
 	_previous_body_position = body_position
 	var horizontal_velocity := Vector3(actual_velocity.x, 0.0, actual_velocity.z)
 	var speed_ratio := clampf(horizontal_velocity.length() / _normal_max_speed, 0.0, 1.0)
-	var lead := (horizontal_velocity * maxf(look_ahead, 0.0)).limit_length(maxf(max_look_ahead, 0.0))
+	_advance_transition(delta, horizontal_velocity)
 	_smoothed_target = _smoothed_target.lerp(
-		_target.global_position + lead, _response_weight(follow_lag, delta)
+		_target.global_position + _lead(horizontal_velocity), _response_weight(_settings.follow_lag, delta)
 	)
-	var desired_distance := maxf(base_distance + speed_ratio * speed_distance, 1.0)
-	_horizontal_distance = lerpf(
-		_horizontal_distance, desired_distance, _response_weight(distance_response, delta)
-	)
-	_camera.fov = lerpf(_camera.fov, _speed_fov(speed_ratio), _response_weight(fov_response, delta))
+	# Filter speed independently so a preset change finishes without a second zoom tail.
+	_distance_speed = lerpf(_distance_speed, speed_ratio, _response_weight(_settings.distance_response, delta))
+	_fov_speed = lerpf(_fov_speed, speed_ratio, _response_weight(_settings.fov_response, delta))
+	_horizontal_distance = maxf(_settings.base_distance + _distance_speed * _settings.speed_distance, 1.0)
+	_camera.fov = _speed_fov(_fov_speed)
 	_apply_pose(actual_velocity, delta)
 	_shake_amplitude = move_toward(_shake_amplitude, 0.0, maxf(shake_decay, 0.1) * delta)
 	_shake_time += delta
 
 
 func _speed_fov(speed_ratio: float) -> float:
-	return clampf(base_fov + speed_ratio * speed_fov, 1.0, 179.0)
+	return clampf(_settings.base_fov + speed_ratio * _settings.speed_fov, 1.0, 179.0)
 
 
 func _orbit_offset(yaw: float) -> Vector3:
-	var height := _horizontal_distance * maxf(height_ratio, 0.05)
+	var height := _horizontal_distance * maxf(_settings.height_ratio, 0.05)
 	return Vector3(sin(yaw) * _horizontal_distance, height, cos(yaw) * _horizontal_distance)
 
 
@@ -240,7 +312,7 @@ func _apply_pose(actual_velocity: Vector3, delta: float) -> void:
 
 	# Preserve the yaw-only flight reference through tilt, obstruction and positional shake.
 	var framing_target := anchor.lerp(_smoothed_target, _obstruction_fraction)
-	var framing_height := minf(maxf(target_height_offset, 0.0), safe_eye.distance_to(anchor) * 0.25)
+	var framing_height := minf(maxf(_settings.target_height_offset, 0.0), safe_eye.distance_to(anchor) * 0.25)
 	_orient_camera(safe_eye, framing_target, framing_height)
 	if _shake_amplitude > 0.0:
 		var shake := Vector3(sin(_shake_time * 97.0), sin(_shake_time * 131.0 + 1.0), 0.0)

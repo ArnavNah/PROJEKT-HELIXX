@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://resources/camera/camera_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+preset_name = "Hybrid Dynamic"
+follow_lag = 12.0
+look_ahead = 0.22
+max_look_ahead = 9.0
+base_distance = 30.0
+speed_distance = 9.0
+height_ratio = 0.42
+distance_response = 6.0
+base_fov = 62.0
+speed_fov = 13.0
+fov_response = 3.0
+target_height_offset = 2.0

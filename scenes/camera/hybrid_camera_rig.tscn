@@ -5,15 +5,28 @@
 [node name="HybridCameraRig" type="Node3D"]
 process_physics_priority = 10
 script = ExtResource("1_controller")
-look_ahead = 0.08
-base_distance = 30.6418
-speed_distance = 0.0
-height_ratio = 0.8391
-base_fov = 48.0
-speed_fov = 0.0
-target_height_offset = 3.51
 
 [node name="Camera3D" type="Camera3D" parent="."]
 keep_aspect = 1
 fov = 48.0
 far = 1000.0
+
+[node name="PresetIndicator" type="Label" parent="."]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -226.0
+offset_right = -18.0
+offset_top = 16.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 2
+
+[node name="HideIndicator" type="Timer" parent="."]
+wait_time = 1.5
+one_shot = true
+
+[connection signal="timeout" from="HideIndicator" to="PresetIndicator" method="hide"]

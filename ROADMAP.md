@@ -9,6 +9,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md#current-milestone) for the latest evidence a
 | Phase 1B · Helicopter scene foundation | Verified | Reusable helicopter, placeholder model, colliders, sensors, mounts, and rotor animation. |
 | Phase 1C · Arcade flight controller | Verified · owner playtest pending | Legacy profiles and tilt, plus 1C-4 Hybrid Arcade with camera-relative flight, altitude control, travel heading and jink. |
 | Phase 1D · Smooth follow camera | Integrated and verified · owner playtest pending | Hybrid camera starts by default, supplies movement yaw and responds to successful jinks. Desktop checks and limitations are in the handoff. |
+| Phase 1D-2 · Camera preset comparison | Desktop verified · owner selection pending | F1 Original (default), F2 Hybrid Dynamic, V cycle. |
 | Phase 2 · Weapon systems and combat | Pending | Establish the first combat systems and verify their gameplay behavior. |
 | Phase 3 · Enemy AI and horde spawning | Pending | Add enemy behavior and escalating spawn pressure. |
 | Phase 4 · XP and in-run progression | Pending | Add experience and in-run upgrade choices. |

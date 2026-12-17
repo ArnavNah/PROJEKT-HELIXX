@@ -33,6 +33,19 @@ enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
 [input]
 
+camera_preset_nuclear_strike={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194332)]
+}
+camera_preset_hybrid_dynamic={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194333)]
+}
+camera_cycle_preset={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":86)]
+}
+
 climb={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"keycode":32)]

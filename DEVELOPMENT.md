@@ -2,7 +2,41 @@
 
 ## Current milestone
 
-**Phase 1C-4 and 1D · Integrated and technically verified on desktop.** Owner playtest pending. F5 starts Hybrid Arcade. Main previously selected between only two profiles and always started the original camera, leaving the new rig idle.
+**Phase 1D-2 · Desktop camera comparison ready for owner playtest.** Hybrid Arcade starts with Nuclear Strike — Original. Press F1 for Original, F2 for Hybrid Dynamic or V to cycle. Only the Hybrid rig listens. Movement remains at the refined 24273f2 settings, including progressive counter-thrust up to 1.35×.
+
+### Camera presets
+
+Select HybridCameraRig → Camera Presets to set the startup preset, edit either resource, adjust the 0.35 s blend (zero switches next physics tick), or disable the 1.5 s indicator. Both resources in resources/camera use 12/s follow, 9 m maximum lead, 6/s distance response and 3/s FOV response. The controller blends a private copy using smoothstep from the current mix. Speed filtering runs independently. Both presets share yaw, obstruction, shake and Camera3D.
+
+| Preset | Horizontal orbit | Height ratio | Vertical FOV | Lead | Aim offset |
+| --- | --- | --- | --- | --- | --- |
+| Original | 30.6418 m | 0.8391 | 48° | 0.08 s | 3.51 m |
+| Dynamic | 30–39 m | 0.42 | 62–75° | 0.22 s | 2 m |
+
+### Phase 1D-2 desktop checks
+
+Godot 4.8 stable, GL Compatibility, Intel Iris Xe, 1280 × 720. The configured project launched directly and exited cleanly. The existing editor play session was left running. Godot AI MCP read the editor, live camera and logs and captured its view. A fresh editor F5 launch awaits the owner. Separate native runs loaded the saved main scene and sent key and mouse events. No new errors in the final native runs or sampled editor logs. Browser verification pending.
+
+Original produced byte-identical baseline and final PNGs at spawn, full speed and ApartmentsWest. At rest the eye was (−240, 35.162, −214.808), elevation 40°, pitch −35.93° and target (50%, 58%). At speed the target was (50%, 57.14%) and on approach (49.97%, 57.86%). Dynamic shows a smaller silhouette and more horizon, particularly near the arena edge.
+
+Distances below use the physical marker. Error is the smoothed target’s distance from the marker plus intended lead. Full speed was 39.994 m/s, braking sampled at 28.6 m/s and the jink at 16.5 m/s. The Dynamic orbit reached 39 m around the predicted point.
+
+| Condition | Horizontal m | Range m | Height m | FOV ° | Error m |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original hover | 30.64 | 40.00 | 25.71 | 48 | 0 |
+| Dynamic hover | 30.00 | 32.54 | 12.60 | 62 | 0 |
+| Original full | 30.45 | 39.86 | 25.71 | 48 | 3.01 |
+| Dynamic full | 33.21 | 37.03 | 16.38 | 75 | 3.01 |
+| Original braking | 30.49 | 39.88 | 25.71 | 48 | 2.14 |
+| Dynamic braking | 33.13 | 36.74 | 15.88 | 73.97 | 1.61 |
+| Original jink | 30.69 | 39.97 | 25.62 | 48 | 1.30 |
+| Dynamic jink | 33.64 | 36.42 | 13.97 | 65.50 | 1.03 |
+
+- Matched 730-tick flights with zero and 15 switches had identical position, velocity, acceleration, orientation, visual transforms, jink timing, shake amplitude, capture state and movement yaw. Inputs included climb, descent, reversal, lateral movement, rotation and rapid interruptions. Hover transition finished in 21 ticks at 60 Hz. Zero duration changed framing in one tick. Each run triggered one jink. Shake decayed through switches with zero camera roll. Legacy profiles retained their camera and heading behavior, ignored preset input and reached 22 m/s at simulated 60% stick.
+- Nine scripted paths per mode included both urban approaches, ApartmentsWest strafing, TowerEast orbit, 4 m street, 75 m approach, altitude blocks, course walls and recovery. Across 3,459 samples, zero camera intersections, blocked marker rays or cropped mesh bounds. Individual mesh centers were sometimes hidden by walls. Minimum ranges for Original, Dynamic and switching were 25.71, 24.00 and 24.00 m. Largest steps were 2.66, 4.05 and 3.84 m per tick. Recovery exits measured 40.00, 35.98 and 36.77 m while moving.
+- In 2.5 s samples Original, Dynamic and repeated switching averaged 60.09, 60.00 and 59.67 FPS. Respective 95th-percentile frame times were 18.55, 18.51 and 18.42 ms.
+- [Recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/camera-presets/switch.mp4>) and [matched screenshots](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/camera-presets>) include scripted starts for the location comparisons. Original is on the left in both comparison sheets.
+- Playtest with a fresh F5 run. Hold W, switch with F2 and F1, then tap V while banking and jinking. Orbit with mouse and Q/E beside TowerEast. Compare silhouette size, wall recovery and visible terrain at low and high altitude. Confirm your preference before proceeding.
 
 ## Hybrid Arcade
 
@@ -35,8 +69,6 @@ Godot AI MCP launched the saved main project in Godot 4.8 stable, confirmed prof
 ## Phase 1D camera handoff
 
 - **Controls when activated.** Mouse X or Q/E rotates the view. Escape releases capture and a left click recaptures it. Focus loss releases capture. Browser capture is click-initiated.
-- **Camera Feel.** The Hybrid rig scene matches the previous Nuclear Strike hover view. Its 30.6418 m horizontal radius and 0.8391 height ratio give 40 m range at 40° elevation. A 3.51 m aim offset places CameraTarget 58% down the screen at 48° vertical FOV. Speed zoom is disabled and 0.08 s lead offsets follow lag at 12/s. Mouse and Q/E retain independent yaw.
-- **Desktop comparison.** Godot 4.8 measured both rigs at 40 m, 40° elevation and −35.93° optical pitch at hover. Hybrid held 48° FOV at 39.02 m/s and during a 1.05 rad orbit. [Hover](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/hybrid/strike-hover.png>) and [turn](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/hybrid/strike-turn.png>).
 - **Clearance and shake.** A shared 0.65 m sphere sweep excludes the helicopter and uses its collision mask. Hybrid predicts 0.2 s of motion, retracts and lifts toward a preferred 24 m range, then recovers at 6 s⁻¹. The live sweep can shorten that range. The positional shake is capped at 0.7 m and decays at 2.5 m/s. The shake offset is swept and leaves the tracked point, yaw, and orientation alone.
 
 ### Earlier isolated component checks
