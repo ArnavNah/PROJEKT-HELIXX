@@ -13,7 +13,7 @@ Main spawns the helicopter at 9 m, unlocks Y for profile 2, disables legacy trac
 - Hybrid Tilt and Bob limits pitch and bank together to 0.62 rad before scaling by 1.3. VisualRoot alone receives the smoothed tilt, 0.12 m bob and separate barrel roll. Left Shift adds 26 m/s toward input or local right, capped at 64 m/s with a 0.8 s cooldown. Show Temp Tilt Debug is off by default.
 - At the 4 m floor, rotor spar and tip bounds crossed the ground during a jink roll. The fuselage collider stays upright. Check this visually before approving minimum altitude.
 
-### Integrated verification · 2026-12-18
+### Integrated verification before the framing change · 2026-12-18
 
 Godot AI MCP launched the saved main project in Godot 4.8 stable, confirmed profile 2, current /root/Main/HybridCameraRig/Camera3D at 62°, inactive legacy camera, unlocked Y and spawn (−240, 9, −245), then stopped playback. No new editor or game errors appeared. Native 60 Hz scripted input runs loaded the configured main scene. Collision cases repositioned the body. Legacy checks selected each earlier profile on separate instances.
 
@@ -31,7 +31,8 @@ Godot AI MCP launched the saved main project in Godot 4.8 stable, confirmed prof
 ## Phase 1D camera handoff
 
 - **Controls when activated.** Mouse X or Q/E rotates the view. Escape releases capture and a left click recaptures it. Focus loss releases capture. Browser capture is click-initiated.
-- **Camera Feel.** Follow response 12 s⁻¹. Actual horizontal velocity adds 0.22 s of lead capped at 9 m. Normalized speed changes the horizontal orbit from 30 to 39 m, with height 0.42× radius and distance response 6 s⁻¹. Aim is raised 2 m. Vertical FOV moves from 62° to 75° at 3 s⁻¹. Yaw uses 1.8 rad/s on keys and 0.0025 rad/pixel on mouse. World up keeps roll at zero.
+- **Camera Feel.** The Hybrid rig scene matches the previous Nuclear Strike hover view. Its 30.6418 m horizontal radius and 0.8391 height ratio give 40 m range at 40° elevation. A 3.51 m aim offset places CameraTarget 58% down the screen at 48° vertical FOV. Speed zoom is disabled and 0.08 s lead offsets follow lag at 12/s. Mouse and Q/E retain independent yaw.
+- **Desktop comparison.** Godot 4.8 measured both rigs at 40 m, 40° elevation and −35.93° optical pitch at hover. Hybrid held 48° FOV at 39.02 m/s and during a 1.05 rad orbit. [Hover](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/hybrid/strike-hover.png>) and [turn](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/hybrid/strike-turn.png>).
 - **Clearance and shake.** A shared 0.65 m sphere sweep excludes the helicopter and uses its collision mask. Hybrid predicts 0.2 s of motion, retracts and lifts toward a preferred 24 m range, then recovers at 6 s⁻¹. The live sweep can shorten that range. The positional shake is capped at 0.7 m and decays at 2.5 m/s. The shake offset is swept and leaves the tracked point, yaw, and orientation alone.
 
 ### Earlier isolated component checks
