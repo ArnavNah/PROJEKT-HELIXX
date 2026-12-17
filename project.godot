@@ -263,7 +263,6 @@ strafe_right={
 "script": null
 )]
 }
-
 pad_forward={
 "deadzone": 0.2,
 "events": [Object(InputEventJoypadMotion,

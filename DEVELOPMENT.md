@@ -191,6 +191,8 @@ Use **Pending**, **In Progress**, **Implemented**, **Verified**, **Approved**, o
 
 ## Verification
 
+**2026-12-16 · Local smoke check after pulling `d966193`.** The main scene launched without errors in Godot 4.8 stable with GL Compatibility. Both flight profiles held a 9 m altitude, reached 22 m/s at 60% simulated stick travel and 44 m/s at full travel, turned, and stopped after release. Both rotor pivots advanced, and both profiles had clear camera sightlines at the sampled ApartmentsWest and TowerEast positions. Godot AI connected to the editor. Physical controller input and owner playtest approval remain pending.
+
 **2026-12-13 · Speed tuning.** Both profiles reached 44 m/s, braked to rest and reversed away from ApartmentsWest on the first tick. All 88 simulated input checks passed, including 22 m/s at 60% stick travel. Godot AI MCP confirmed the new cap in the running main scene. A Jolt job limit warning during parallel checks did not recur in the standalone flight test.
 
 **2026-12-13 · Higher hover and rotor animation.** In Godot 4.8 both profiles held 9 m through acceleration, turning and release. They reached 15 m/s after 0.5 s, topped out at 40 m/s, braked to a stop and crossed the 6 m test block without contact. At ApartmentsWest the fuselage stopped without overlap and moved away on the first reverse tick. The collision shape, ground ray and camera target retained their local transforms. The two urban approaches below were repeated at 9 m with clear center sightlines and the physical model’s mesh bounds in frame across 1,580 samples.
