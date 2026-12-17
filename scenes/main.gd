@@ -3,14 +3,15 @@ extends Node
 const CameraController := preload("res://scenes/camera/camera_controller.gd")
 const HelicopterController := preload("res://scenes/player/helicopter_controller.gd")
 
-enum FlightProfile { DYNAMIC_STRIKE, MODERN_ARCADE }
+enum FlightProfile { DYNAMIC_STRIKE, MODERN_ARCADE, HYBRID_ARCADE }
 
 @export var helicopter_spawn_height_m: float = 9.0
-@export var flight_profile: FlightProfile = FlightProfile.DYNAMIC_STRIKE
+@export var flight_profile: FlightProfile = FlightProfile.HYBRID_ARCADE
 
 @onready var player_spawn: Marker3D = $TestArena/SpawnPoints/PlayerSpawn
 @onready var helicopter: HelicopterController = $Helicopter
 @onready var camera_rig: CameraController = $CameraRig
+@onready var hybrid_camera: HelicopterController.HybridCamera = $HybridCameraRig
 
 
 func _ready() -> void:
@@ -18,4 +19,13 @@ func _ready() -> void:
 	helicopter.manual_heading = dynamic_strike
 	helicopter.global_position = player_spawn.global_position + Vector3.UP * helicopter_spawn_height_m
 	helicopter.reset_physics_interpolation()
-	camera_rig.start_tracking($Helicopter/CameraTarget, helicopter, dynamic_strike)
+	if flight_profile == FlightProfile.HYBRID_ARCADE:
+		camera_rig.set_physics_process(false)
+		helicopter.hybrid_camera = hybrid_camera
+		helicopter.axis_lock_linear_y = false
+		hybrid_camera.start_tracking(
+			$Helicopter/CameraTarget, helicopter, helicopter.hybrid_max_speed, helicopter.global_rotation.y
+		)
+		helicopter.jinked.connect(hybrid_camera.play_jink_shake)
+	else:
+		camera_rig.start_tracking($Helicopter/CameraTarget, helicopter, dynamic_strike)

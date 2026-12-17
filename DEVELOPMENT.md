@@ -2,17 +2,39 @@
 
 ## Current milestone
 
-**Phase 1D · Smooth follow camera component verified.** Integration is blocked on the approved Phase 1C-4 Hybrid flight implementation. At baseline `d966193`, Main exposed Dynamic Strike and Modern Arcade and the controller had no Hybrid movement yaw, vertical controls, or jink signal. The saved scene still starts in Dynamic Strike. The [roadmap](ROADMAP.md) tracks milestone status.
+**Phase 1C-4 and 1D · Integrated and technically verified on desktop.** Owner playtest pending. F5 starts Hybrid Arcade. Main previously selected between only two profiles and always started the original camera, leaving the new rig idle.
+
+## Hybrid Arcade
+
+Main spawns the helicopter at 9 m, unlocks Y for profile 2, disables legacy tracking, and starts HybridCameraRig with the body, CameraTarget, 40 m/s normal limit and launch yaw. The rig updates movement_yaw before flight physics and tracks accepted motion at priority 10. The controller follows travel above 3 m/s and returns to view yaw when idle. Each successful jink signals the existing camera shake once.
+
+- WASD, arrows, left stick or D-pad fly relative to the view. Space climbs and C or Left Ctrl descends. Mouse X or Q/E orbits. Escape releases capture and left click recaptures it.
+- Hybrid Flight applies thrust (22 × 2.2), 1.7× opposing thrust, exponential drag and 3× release drag with a 0.05 m/s cutoff. The 4–75 m limits reference arena Y = 0. Vertical speed approaches ±16 m/s at 7/s and settles at 11/s. Walls and roofs use 3D sliding collision.
+- Hybrid Tilt and Bob limits pitch and bank together to 0.62 rad before scaling by 1.3. VisualRoot alone receives the smoothed tilt, 0.12 m bob and separate barrel roll. Left Shift adds 26 m/s toward input or local right, capped at 64 m/s with a 0.8 s cooldown. Show Temp Tilt Debug is off by default.
+- At the 4 m floor, rotor spar and tip bounds crossed the ground during a jink roll. The fuselage collider stays upright. Check this visually before approving minimum altitude.
+
+### Integrated verification · 2026-12-18
+
+Godot AI MCP launched the saved main project in Godot 4.8 stable, confirmed profile 2, current /root/Main/HybridCameraRig/Camera3D at 62°, inactive legacy camera, unlocked Y and spawn (−240, 9, −245), then stopped playback. No new editor or game errors appeared. Native 60 Hz scripted input runs loaded the configured main scene. Collision cases repositioned the body. Legacy checks selected each earlier profile on separate instances.
+
+| Test | Observed |
+| --- | --- |
+| Forward and release | 39.60 m/s, 74.87° FOV, −29.60° sustained pitch. Stopped in 111 ticks (1.85 s) over 10.57 m. |
+| Steering | Reverse, counter-thrust, both lateral directions and diagonal flight changed travel and heading. W+D banked −20.21°. Q then E changed yaw by +0.96 and −0.72 rad. Mouse added 1.20 rad while moving. |
+| Vertical | Reached 75 and 4 m. Left Ctrl reached −15.99 m/s. Descending onto ApartmentsWest stopped at Y = 25.05 m. A wall jink stopped normal motion, then sliding and climbing reached 10.99 and 15.03 m/s. |
+| Jink | 26 m/s from hover, 64 m/s at speed. A repeat during cooldown emitted no second signal. Shake fell from 0.66 m after the first tick to zero by roll end. Measured 360° over 30 ticks with 0° camera roll and 16 m/s climb. |
+| Simulated controller | 60% stick reached 19.67 m/s. D-pad Up reached 33.15 m/s after 90 ticks. Physical gamepad and browser testing pending. |
+| Legacy | Both held 9 m with Y locked and reached 44 m/s. Dynamic followed the turn and Modern held its launch yaw. |
+
+[Gameplay recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/hybrid/flight.mp4>) and [eight stills](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/hybrid>) include the integrated camera and real controller. The urban still uses a repositioned start.
 
 ## Phase 1D camera handoff
-
-[`HybridCameraRig`](scenes/camera/hybrid_camera_rig.tscn) is a separate, inactive sibling under Main. Its [controller](scenes/camera/hybrid_camera_controller.gd) starts after spawn through `start_tracking(CameraTarget, helicopter, normal_max_speed, initial_yaw)`. It latches `movement_yaw` before flight physics and follows the latest accepted position at physics priority 10. Initialization places the eye and resets interpolation immediately. Once the approved controller is available, bind its movement yaw to `movement_yaw`, connect `jinked` to `play_jink_shake`, and select the Hybrid rig only for Hybrid Arcade. Dynamic Strike and Modern Arcade retain their original rig and movement mappings.
 
 - **Controls when activated.** Mouse X or Q/E rotates the view. Escape releases capture and a left click recaptures it. Focus loss releases capture. Browser capture is click-initiated.
 - **Camera Feel.** Follow response 12 s⁻¹. Actual horizontal velocity adds 0.22 s of lead capped at 9 m. Normalized speed changes the horizontal orbit from 30 to 39 m, with height 0.42× radius and distance response 6 s⁻¹. Aim is raised 2 m. Vertical FOV moves from 62° to 75° at 3 s⁻¹. Yaw uses 1.8 rad/s on keys and 0.0025 rad/pixel on mouse. World up keeps roll at zero.
 - **Clearance and shake.** A shared 0.65 m sphere sweep excludes the helicopter and uses its collision mask. Hybrid predicts 0.2 s of motion, retracts and lifts toward a preferred 24 m range, then recovers at 6 s⁻¹. The live sweep can shorten that range. The positional shake is capped at 0.7 m and decays at 2.5 m/s. The shake offset is swept and leaves the tracked point, yaw, and orientation alone.
 
-### Observed component checks
+### Earlier isolated component checks
 
 Godot 4.8 stable ran the saved main scene and an external camera harness. The harness activated the rig explicitly, moved the helicopter along measured paths, and invoked the shake hook directly. In a rendered run, relative mouse motion turned the camera 1 rad and Q/E each turned it 0.9 rad in 0.5 s. Escape, click recapture, and a simulated focus-loss event kept the released or recaptured yaw stable. The shake returned to zero within 17 ticks at 60 Hz and disabled at amplitude zero. Both legacy profiles passed movement and yaw checks. Native startup and runtime logs contained no errors.
 
@@ -46,7 +68,7 @@ All 993 scripted obstruction samples had clear camera spheres and marker rays. M
 
 At 1280 × 720 on Intel Iris Xe with GL Compatibility and default VSync, 2.5 s desktop samples averaged 60.00 FPS on legacy hover, 60.04 FPS on the camera component at hover, and 60.02 FPS orbiting TowerEast. The two component samples had 16.67 ms 95th-percentile frame times.
 
-The [motion recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1d/camera-component-motion.mp4>) includes the preceding camera and explicitly activated component, with a synthetic shake. Its folder contains the matching 1280 × 720 stills. Browser export, actual Hybrid inputs and jink signal, real window focus switching, and owner camera-feel approval remain pending.
+The [motion recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/phase-1d/camera-component-motion.mp4>) includes the preceding camera and explicitly activated component, with a synthetic shake. Its folder contains the matching 1280 × 720 stills. Real window focus switching and owner camera-feel approval remain pending.
 
 ### Phase 1D manual checkpoint after integration
 
@@ -60,7 +82,7 @@ The [motion recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260
 | --- | --- |
 | [`scenes/main.tscn`](scenes/main.tscn) and [`main.gd`](scenes/main.gd) | Select the paired **Flight Profile**, place the helicopter above `PlayerSpawn`, and activate the gameplay camera. `PreviewCamera` is available for development. |
 | [`test_arena.tscn`](scenes/levels/test_arena.tscn) | A 1 km × 1 km test arena with four zones, static colliders, and four ground-level spawn markers. The entry scene uses `PlayerSpawn`; run variation is pending. |
-| [`helicopter.tscn`](scenes/player/helicopter.tscn) and [`helicopter_controller.gd`](scenes/player/helicopter_controller.gd) | Own translation, sliding collision, collision-safe yaw, and visual pitch and bank. The scene includes the original [placeholder model](assets/models/helicopter_placeholder.tscn), rotors, mount markers, ground sensor, and camera target. |
+| [`helicopter.tscn`](scenes/player/helicopter.tscn) and [`helicopter_controller.gd`](scenes/player/helicopter_controller.gd) | Own horizontal and vertical flight, jink, sliding collision, collision-safe yaw, and visual tilt. The scene includes the original [placeholder model](assets/models/helicopter_placeholder.tscn), rotors, mount markers, ground sensor, and camera target. |
 | [`camera_rig.tscn`](scenes/camera/camera_rig.tscn) and [`camera_controller.gd`](scenes/camera/camera_controller.gd) | Track the physical `CameraTarget` independently of the visual tilt, using the camera behavior paired with the flight profile. |
 
 ## Approved decisions
@@ -74,13 +96,13 @@ These values come from the current project settings and scene or script defaults
 
 | Setting | Implemented default |
 | --- | --- |
-| Dynamic Strike (default) | Left stick or D-pad flies forward, reverses and strafes relative to the helicopter. Right stick left/right turns at up to 100°/s. On keyboard, W/S or Up/Down fly forward and reverse, A/D or Left/Right turn, and Q/E strafe. |
+| Dynamic Strike | Left stick or D-pad flies forward, reverses and strafes relative to the helicopter. Right stick left/right turns at up to 100°/s. On keyboard, W/S or Up/Down fly forward and reverse, A/D or Left/Right turn, and Q/E strafe. |
 | Modern Arcade | Left stick, D-pad, WASD or arrows move relative to the screen. Heading turns automatically toward movement at up to 240°/s. The camera holds its launch yaw. |
 | Gamepad tuning | The six `pad_*` actions in Project Settings → Input Map use a 20% deadzone. Left-stick travel controls speed and right-stick travel controls Dynamic Strike yaw rate. The D-pad gives full directional input. |
-| Translation and altitude | 44 m/s maximum speed, 30 m/s² acceleration, and 45 m/s² release braking. Main’s **Helicopter Spawn Height M** defaults to 9 m above `PlayerSpawn` for testing. The body holds its spawn Y throughout flight. |
+| Legacy translation and altitude | 44 m/s maximum speed, 30 m/s² acceleration, and 45 m/s² release braking. Main’s **Helicopter Spawn Height M** defaults to 9 m above `PlayerSpawn` for testing. The body holds its spawn Y throughout flight. |
 | Rotor animation | `RotorLoop` runs continuously. Each 0.18 s cycle turns the main rotor once about local +Y and the tail rotor five times about local −X. The [sweep shader](assets/materials/rotor_sweep.gdshader) rotates with each hub to simulate motion blur. |
-| Visual pitch and bank | Enabled under **Flight Animation**. Pitch caps are 22° forward, 16° sustained forward, 12° reverse, and 12° braking. Bank caps are 30° moving turn, 12° stationary turn, and 35° strafe. Combined tilt cap is 35°. Pitch, bank, and recovery responses are 7, 8, and 5 s⁻¹. Thresholds are 0.5 m/s and 3°/s. **Show Temp Tilt Debug** defaults to off. |
-| Gameplay camera | Both profiles use a 40 m perspective view at 40° elevation, 48° vertical FOV, 0° launch yaw offset, and rest framing at 50% across and 58% down. Position follow is 10 s⁻¹. Dynamic Strike follows heading at 8 s⁻¹. Modern Arcade holds launch yaw. Both sweep a 0.65 m sphere, anticipate obstructions by 0.2 s and recover at 6 s⁻¹. In tight spaces the camera lifts to retain a 26 m view where clearance allows. |
+| Legacy visual pitch and bank | Enabled under **Flight Animation**. Pitch caps are 22° forward, 16° sustained forward, 12° reverse, and 12° braking. Bank caps are 30° moving turn, 12° stationary turn, and 35° strafe. Combined tilt cap is 35°. Pitch, bank, and recovery responses are 7, 8, and 5 s⁻¹. Thresholds are 0.5 m/s and 3°/s. **Show Temp Tilt Debug** defaults to off. |
+| Legacy gameplay camera | Both profiles use a 40 m perspective view at 40° elevation, 48° vertical FOV, 0° launch yaw offset, and rest framing at 50% across and 58% down. Position follow is 10 s⁻¹. Dynamic Strike follows heading at 8 s⁻¹. Modern Arcade holds launch yaw. Both sweep a 0.65 m sphere, anticipate obstructions by 0.2 s and recover at 6 s⁻¹. In tight spaces the camera lifts to retain a 26 m view where clearance allows. |
 
 The arena’s provisional 5–80 m flight envelope is a level-sizing reference.
 
@@ -92,9 +114,9 @@ Use **Pending**, **In Progress**, **Implemented**, **Verified**, **Approved**, o
 | --- | --- | --- |
 | Desktop project and graybox arena | Verified | Desktop startup, camera framing, spawn markers, and arena collision checks are recorded below. |
 | Helicopter scene, rotors, and mount markers | Verified | Runtime checks cover placement, collider ownership, and rotor attachment. |
-| Horizontal flight and both flight profiles | Verified | Runtime movement, release braking, yaw, and wall-contact checks are recorded. Feel awaits owner playtest. |
+| Flight across all three profiles | Verified | Runtime movement, release braking, yaw, and wall-contact checks are recorded. Feel awaits owner playtest. |
 | Gameplay camera and visual flight tilt | Verified | Runtime framing, building approaches, tilt transforms, and physics isolation were sampled. Feel awaits owner playtest. |
-| Vertical flight, combat, missions, run generation, upgrades, and gameplay UI | Pending | The tilt debug readout is available for development. |
+| Combat, missions, run generation, upgrades, and gameplay UI | Pending | The tilt debug readout is available for development. |
 | Browser export and playtest | Pending | A smoke test after Phase 3 is proposed. Timing remains open. |
 
 ## Known issues
@@ -118,7 +140,7 @@ Two 60 Hz approaches per profile started at X = 192 and 289, Y = 6, Z = −282. 
 
 ## Legacy flight playtest
 
-Owner playtest for Phase 1C-3. Start with Dynamic Strike. Keep both profiles available, with Dynamic Strike as the default, until the owner chooses a direction.
+Select Dynamic Strike for these earlier checks.
 
 - [ ] **Height and rotors:** Fly over the 6 m block in the altitude test zone. Check the 9 m hover, rotor visibility and perceived spin during banking at your normal frame rate.
 - [ ] **Gamepad:** With a controller connected, press F5. Check for drift at rest, ease into slow flight, then strafe and turn together. Release both sticks and check the return to hover. Try the D-pad and verify screen-relative movement in Modern Arcade.
@@ -127,7 +149,7 @@ Owner playtest for Phase 1C-3. Start with Dynamic Strike. Keep both profiles ava
 - [ ] **Reverse, strafe, and hover:** S moves backward with the nose up. Q/E move sideways with the corresponding skid down. Heading stays steady. A/D turns in place with a gentler bank.
 - [ ] **Camera flow:** Fly a full circle, straighten out, then stop. The camera follows smoothly, keeps the horizon level, and settles without a swing or jitter. Banking is readable at normal zoom.
 - [ ] **Near buildings:** In each profile, reverse toward ApartmentsWest and turn near TowerEast. Check whether the change to a steeper view and the return to normal framing feel comfortable, and whether wall overlap makes you lose track of the helicopter.
-- [ ] **Modern Arcade:** Select Modern Arcade on Main and rerun. W moves screen-up, D moves screen-right, and the helicopter banks into the turn while camera yaw stays fixed. Restore Dynamic Strike afterward.
+- [ ] **Modern Arcade:** Select Modern Arcade on Main and rerun. W moves screen-up, D moves screen-right, and the helicopter banks into the turn while camera yaw stays fixed. Restore Hybrid Arcade afterward.
 
 Also fly diagonally into a wall and check that the body slides without sticking and moves away on reverse.
 

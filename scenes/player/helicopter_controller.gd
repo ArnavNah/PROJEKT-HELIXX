@@ -1,5 +1,51 @@
 extends CharacterBody3D
 
+signal jinked
+
+const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
+
+@export_group("Hybrid Flight")
+@export_range(1, 100, 0.1, "suffix:m/s") var hybrid_max_speed := 40.0
+@export_range(1, 100, 0.1, "suffix:m/s²") var hybrid_acceleration := 22.0
+@export var thrust_multiplier := 2.2
+@export var counter_thrust := 1.7
+@export var stop_drag_multiplier := 3.0
+@export var boosted_speed_multiplier := 1.6
+@export var stop_threshold := 0.05
+@export var min_altitude := 4.0
+@export var max_altitude := 75.0
+@export var climb_speed := 16.0
+@export var vertical_response := 7.0
+@export var vertical_release_response := 11.0
+@export var heading_threshold := 3.0
+@export_range(0.1, 40, 0.1, "suffix:m/s") var heading_ramp := 8.0
+@export var heading_follow_rate := 9.0
+@export var idle_follow_rate := 2.0
+@export var max_turn_speed := 4.5
+
+@export_group("Hybrid Tilt and Bob")
+@export var accel_response := 8.0
+@export_range(0.1, 100, 0.1, "suffix:m/s²") var accel_scale := 30.0
+@export var speed_pitch := 0.26
+@export var input_pitch := 0.14
+@export var acceleration_pitch := 0.12
+@export var speed_bank := 0.35
+@export var input_bank := 0.22
+@export_range(0.1, 10, 0.1, "suffix:rad/s") var turn_rate_scale := 2.5
+@export var idle_bank := 0.18
+@export var moving_bank := 0.30
+@export var combined_tilt_cap := 0.62
+@export var tilt_amount := 1.3
+@export var hybrid_pitch_response := 11.0
+@export var hybrid_roll_response := 12.0
+@export var bob_rate := 2.2
+@export var bob_height := 0.12
+
+@export_group("Hybrid Jink")
+@export var jink_impulse := 26.0
+@export var jink_cooldown := 0.8
+@export_range(0.1, 2, 0.01, "suffix:s") var jink_roll_time := 0.5
+
 @export_group("Horizontal Flight")
 @export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m/s") var max_speed: float = 44.0
 @export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m/s²") var acceleration: float = 30.0
@@ -25,6 +71,13 @@ extends CharacterBody3D
 @export var show_temp_tilt_debug := false
 
 var manual_heading: bool = true
+var hybrid_camera: HybridCamera
+var _cooldown := 0.0
+var _roll_elapsed := 0.0
+var _roll_sign := 0.0
+var _bob_phase := 0.0
+var _last_forward_speed := 0.0
+var _forward_acceleration := 0.0
 
 var _visual_tilt := Vector2.ZERO
 var _local_motion := Vector2.ZERO
@@ -32,10 +85,15 @@ var _accepted_yaw_rate := 0.0
 
 @onready var _visual_root: Node3D = $VisualRoot
 @onready var _visual_rest_basis: Basis = _visual_root.basis
+@onready var _visual_rest_position := _visual_root.position
 @onready var _tilt_debug: Label = $TempTiltDebug
 
 
 func _physics_process(delta: float) -> void:
+	if hybrid_camera != null:
+		_fly_hybrid(delta)
+		return
+
 	var starting_position := global_position
 	var starting_velocity := velocity
 	var starting_yaw := global_rotation.y
@@ -63,6 +121,104 @@ func _physics_process(delta: float) -> void:
 	_update_flight_animation(actual_motion, starting_velocity, direction, delta)
 
 
+func _fly_hybrid(delta: float) -> void:
+	var direction := _movement_input(Basis(Vector3.UP, hybrid_camera.movement_yaw), &"move_left", &"move_right")
+	var moving := not direction.is_zero_approx()
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var thrust := hybrid_acceleration * thrust_multiplier
+	var drag := thrust / hybrid_max_speed
+	var boost := counter_thrust if direction.dot(horizontal) < 0.0 else 1.0
+	horizontal += direction * thrust * boost * delta
+	horizontal *= exp(-drag * delta) if moving else exp(-drag * stop_drag_multiplier * delta)
+	if not moving and horizontal.length() < stop_threshold:
+		horizontal = Vector3.ZERO
+
+	_cooldown = maxf(0.0, _cooldown - delta)
+	if Input.is_action_just_pressed(&"jink") and is_zero_approx(_cooldown):
+		var dash := direction.normalized() if moving else global_basis.x
+		horizontal += dash * jink_impulse
+		_roll_sign = 1.0 if dash.dot(global_basis.x) < 0.0 else -1.0
+		_roll_elapsed = 0.0
+		_cooldown = jink_cooldown
+		jinked.emit()
+	horizontal = horizontal.limit_length(hybrid_max_speed * boosted_speed_multiplier)
+
+	var vertical := Input.get_axis(&"descend", &"climb")
+	var response := vertical_response if vertical != 0.0 else vertical_release_response
+	var climb_rate := lerpf(velocity.y, vertical * climb_speed, 1.0 - exp(-response * delta))
+	if vertical == 0.0 and absf(climb_rate) < stop_threshold:
+		climb_rate = 0.0
+	# Limit the requested displacement before the sweep. Roofs are solid, not altitude references.
+	var height := global_position.y
+	var next_height := clampf(height + climb_rate * delta, min_altitude, max_altitude)
+	velocity = horizontal
+	velocity.y = (next_height - height) / delta
+	if move_and_slide():
+		for index in get_slide_collision_count():
+			var normal := get_slide_collision(index).get_normal()
+			if velocity.dot(normal) < 0.0:
+				velocity = velocity.slide(normal)
+
+	horizontal = Vector3(velocity.x, 0.0, velocity.z)
+	var yaw_rate := _follow_travel(horizontal, moving, delta)
+	_update_hybrid_visuals(horizontal, direction, yaw_rate, delta)
+
+
+func _follow_travel(horizontal: Vector3, moving: bool, delta: float) -> float:
+	var speed := horizontal.length()
+	var yaw := global_rotation.y
+	var target := hybrid_camera.movement_yaw
+	var rate := idle_follow_rate
+	if speed > heading_threshold:
+		target = atan2(-horizontal.x, -horizontal.z)
+		rate = clampf((speed - heading_threshold) / heading_ramp, 0.0, 1.0) * heading_follow_rate
+	elif moving:
+		return 0.0
+	var step := angle_difference(yaw, target) * (1.0 - exp(-rate * delta))
+	var limit := max_turn_speed * delta
+	_try_heading(yaw + clampf(step, -limit, limit))
+	return angle_difference(yaw, global_rotation.y) / delta
+
+
+func _update_hybrid_visuals(horizontal: Vector3, direction: Vector3, yaw_rate: float, delta: float) -> void:
+	var forward := -global_basis.z
+	var right := global_basis.x
+	var forward_speed := horizontal.dot(forward)
+	var acceleration_sample := (forward_speed - _last_forward_speed) / delta
+	_last_forward_speed = forward_speed
+	_forward_acceleration = lerpf(_forward_acceleration, acceleration_sample, 1.0 - exp(-accel_response * delta))
+	var normalized_accel := clampf(_forward_acceleration / accel_scale, -1.0, 1.0)
+	var speed_ratio := minf(horizontal.length() / hybrid_max_speed, 1.0)
+	var pitch := -forward_speed / hybrid_max_speed * speed_pitch - direction.dot(forward) * input_pitch
+	pitch -= normalized_accel * acceleration_pitch
+	var roll := -horizontal.dot(right) / hybrid_max_speed * speed_bank - direction.dot(right) * input_bank
+	roll += clampf(yaw_rate / turn_rate_scale, -1.0, 1.0) * (idle_bank + moving_bank * speed_ratio)
+	var target := Vector2(pitch, roll).limit_length(combined_tilt_cap) * tilt_amount
+	if not flight_animation_enabled:
+		target = Vector2.ZERO
+	_visual_tilt.x = lerpf(_visual_tilt.x, target.x, 1.0 - exp(-hybrid_pitch_response * delta))
+	_visual_tilt.y = lerpf(_visual_tilt.y, target.y, 1.0 - exp(-hybrid_roll_response * delta))
+	if not _visual_tilt.is_finite():
+		_visual_tilt = Vector2.ZERO
+
+	_bob_phase = fmod(_bob_phase + bob_rate * delta, TAU)
+	_visual_root.position = _visual_rest_position + Vector3.UP * sin(_bob_phase) * bob_height
+	_roll_elapsed = minf(_roll_elapsed + delta, jink_roll_time)
+	var barrel := _roll_sign * TAU * _roll_elapsed / jink_roll_time
+	var ordinary := Basis.from_euler(Vector3(_visual_tilt.x, 0.0, _visual_tilt.y))
+	_visual_root.basis = _visual_rest_basis * ordinary * Basis(Vector3.BACK, barrel)
+	_show_debug("Hybrid Arcade", _visual_tilt * (180.0 / PI), rad_to_deg(yaw_rate))
+
+
+func _show_debug(profile: String, angles: Vector2, yaw_rate: float) -> void:
+	_tilt_debug.visible = show_temp_tilt_debug
+	if show_temp_tilt_debug:
+		_tilt_debug.text = "%s   %d FPS\nHorizontal %.1f m/s   Vertical %+.1f m/s   Altitude %.1f m\nPitch %+.1f°   Roll %+.1f°   Yaw %+.1f°/s   Jink %.2f s" % [
+			profile, Engine.get_frames_per_second(), Vector2(velocity.x, velocity.z).length(),
+			velocity.y, global_position.y, angles.x, angles.y, yaw_rate, _cooldown,
+		]
+
+
 func _update_flight_animation(motion: Vector3, previous_velocity: Vector3, intent: Vector3, delta: float) -> void:
 	var heading := Basis(Vector3.UP, global_rotation.y)
 	var forward := -heading.z
@@ -84,11 +240,7 @@ func _update_flight_animation(motion: Vector3, previous_velocity: Vector3, inten
 
 	var tilt := Vector3(deg_to_rad(_visual_tilt.x), 0.0, deg_to_rad(_visual_tilt.y))
 	_visual_root.basis = _visual_rest_basis * Basis.from_euler(tilt)
-	_tilt_debug.visible = show_temp_tilt_debug
-	if show_temp_tilt_debug:
-		_tilt_debug.text = "Pitch %+.1f°   Roll %+.1f°\nForward %+.1f m/s   Lateral %+.1f m/s\nAccepted yaw %+.1f°/s" % [
-			_visual_tilt.x, _visual_tilt.y, _local_motion.y, _local_motion.x, _accepted_yaw_rate,
-		]
+	_show_debug("Dynamic Strike" if manual_heading else "Modern Arcade", _visual_tilt, _accepted_yaw_rate)
 
 
 func _pitch_target(forward_intent: float, forward_acceleration: float) -> float:
@@ -131,6 +283,10 @@ func _flight_direction() -> Vector3:
 		left = &"move_left"
 		right_action = &"move_right"
 
+	return _movement_input(movement_basis, left, right_action)
+
+
+func _movement_input(movement_basis: Basis, left: StringName, right_action: StringName) -> Vector3:
 	# Apply the stick's radial deadzone before mixing in digital movement.
 	var keyboard := Input.get_vector(left, right_action, &"move_backward", &"move_forward", 0.0)
 	var pad := Input.get_vector(&"pad_left", &"pad_right", &"pad_backward", &"pad_forward")

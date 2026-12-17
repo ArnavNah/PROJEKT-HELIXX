@@ -33,6 +33,19 @@ enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
 [input]
 
+climb={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":32)]
+}
+descend={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":67), Object(InputEventKey,"keycode":4194326,"location":1)]
+}
+jink={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194325,"location":1)]
+}
+
 camera_rotate_left={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"keycode":81)]
