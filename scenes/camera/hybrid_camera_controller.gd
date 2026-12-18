@@ -73,6 +73,7 @@ var _shake_amplitude := 0.0
 var _shake_time := 0.0
 var _restore_capture := false
 var _test_presets: Array[Preset] = []
+var _orbit_defaults: Dictionary[StringName, float] = {}
 
 @onready var _camera: Camera3D = $Camera3D
 @onready var _menu := $CameraTestMenu
@@ -82,11 +83,18 @@ func _ready() -> void:
 	set_physics_process(false)
 	set_process_input(false)
 	if OS.is_debug_build():
+		# Always scale the Inspector values, never a previous slider adjustment.
+		for property in [&"mouse_sensitivity", &"stick_turn_rate", &"return_response"]:
+			_orbit_defaults[property] = get(property)
+		_menu.setup_return_delay(orbit_hold_time)
+		_menu.orbit_changed.connect(_change_orbit_control)
 		_menu.preset_selected.connect(_select_preset)
 		_menu.lock_changed.connect(_set_follow_lock)
 		_menu.behind_changed.connect(_set_stay_behind)
 		_menu.setting_changed.connect(_change_test_setting)
 		_menu.reset_requested.connect(_reset_test_settings)
+		_menu.save_requested.connect(_save_test_settings)
+		_menu.speed_changed.connect(func(speed: float) -> void: _normal_max_speed = speed)
 		_menu.close_requested.connect(_toggle_menu)
 
 
@@ -99,13 +107,26 @@ func start_tracking(
 		push_error("HybridCameraRig requires both camera preset resources.")
 		return
 	active_preset = default_camera_preset
+	_normal_max_speed = maxf(normal_max_speed, FOCUS_EPSILON)
+	if OS.is_debug_build():
+		_menu.bind_flight(helicopter)
+		_test_presets.assign([nuclear_strike_original.duplicate(), hybrid_dynamic.duplicate()])
+		var config: ConfigFile = _menu.load_settings(_test_presets)
+		var selected: Variant = config.get_value("camera", "preset", active_preset)
+		var locked: Variant = config.get_value("camera", "lock", lock_nuclear_follow)
+		var behind: Variant = config.get_value("camera", "behind", stay_behind)
+		if selected is int and selected in CameraPreset.values():
+			active_preset = selected
+		if locked is bool:
+			lock_nuclear_follow = locked
+		if behind is bool:
+			stay_behind = behind
 	_transition_progress = 1.0
 	_distance_speed = 0.0
 	_fov_speed = 0.0
 	_apply_blend(float(active_preset))
 	_target = target
 	_helicopter = helicopter
-	_normal_max_speed = maxf(normal_max_speed, FOCUS_EPSILON)
 	_yaw = helicopter.global_rotation.y if stay_behind else wrapf(initial_yaw, -PI, PI)
 	_orbit_hold = 0.0
 	_returning = false
@@ -202,9 +223,6 @@ func _toggle_menu() -> void:
 		return
 	_restore_capture = _owns_mouse_capture
 	_release_mouse()
-	if _test_presets.is_empty():
-		# Slider edits belong to this flight, never to the shared .tres files.
-		_test_presets.assign([nuclear_strike_original.duplicate(), hybrid_dynamic.duplicate()])
 	_menu.show()
 	_refresh_menu()
 
@@ -214,12 +232,27 @@ func _refresh_menu() -> void:
 		_menu.refresh(active_preset, lock_nuclear_follow, stay_behind, _test_presets[active_preset])
 
 
+func _change_orbit_control(property: StringName, value: float) -> void:
+	if property == &"orbit_hold_time":
+		# Preserve time already waited if the delay changes during a hold.
+		if _orbit_hold > 0.0:
+			_orbit_hold = maxf(0.0, _orbit_hold + value - orbit_hold_time)
+		orbit_hold_time = value
+	else:
+		set(property, _orbit_defaults[property] * value)
+
+
 func _change_test_setting(property: StringName, value: float) -> void:
 	_test_presets[active_preset].set(property, value)
 	_apply_blend(_blend)
 
 
+func _save_test_settings() -> void:
+	_menu.save_settings(_test_presets, active_preset, lock_nuclear_follow, stay_behind)
+
+
 func _reset_test_settings() -> void:
+	_menu.mark_changed()
 	var original := active_preset == CameraPreset.NUCLEAR_STRIKE_ORIGINAL
 	var source := nuclear_strike_original if original else hybrid_dynamic
 	_test_presets[active_preset] = source.duplicate()
@@ -228,6 +261,7 @@ func _reset_test_settings() -> void:
 
 
 func _set_stay_behind(enabled: bool) -> void:
+	_menu.mark_changed()
 	stay_behind = enabled
 	_orbit_hold = 0.0
 	_returning = enabled
@@ -236,6 +270,7 @@ func _set_stay_behind(enabled: bool) -> void:
 
 
 func _set_follow_lock(enabled: bool) -> void:
+	_menu.mark_changed()
 	lock_nuclear_follow = enabled
 	_refresh_menu()
 	_show_indicator()
@@ -244,6 +279,8 @@ func _set_follow_lock(enabled: bool) -> void:
 func _select_preset(preset: CameraPreset) -> void:
 	if active_preset == preset:
 		return
+	if OS.is_debug_build():
+		_menu.mark_changed()
 	active_preset = preset
 	_blend_start = _blend
 	_transition_progress = 0.0
@@ -324,6 +361,8 @@ func flight_input_yaw(moving: bool) -> float:
 func _update_movement_yaw() -> void:
 	var delta := get_physics_process_delta_time()
 	_orbit_hold = maxf(0.0, _orbit_hold - delta)
+	if is_zero_approx(_orbit_hold):
+		_orbit_hold = 0.0
 	_yaw_rate = 0.0
 	if not get_window().has_focus():
 		return

@@ -28,14 +28,18 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 @export_range(1, 40, 0.5, "suffix:1/s") var yaw_response := 18.0
 
 @export_group("Hybrid Tilt and Bob")
-@export var speed_pitch := 0.24
-@export var acceleration_pitch := 0.30
+## Nose-down angle at steady forward cruise.
+@export_range(0, 0.52, 0.005, "radians_as_degrees") var speed_pitch := 0.14
+## Extra nose-down pitch while building forward speed.
+@export_range(0, 0.52, 0.005, "radians_as_degrees") var acceleration_pitch := 0.42
+## Nose-up flare while slowing down.
+@export_range(0, 0.52, 0.005, "radians_as_degrees") var hybrid_braking_pitch := 0.21
 @export var acceleration_bank := 0.32
 @export_range(0.1, 10, 0.1, "suffix:rad/s") var turn_rate_scale := 2.5
 @export var moving_bank := 0.22
 @export var combined_tilt_cap := 0.52
 @export var tilt_amount := 1.0
-@export var hybrid_pitch_response := 10.0
+@export_range(1, 30, 0.5, "suffix:1/s") var hybrid_pitch_response := 13.0
 ## Critically damped roll. Higher values reach the requested bank sooner.
 @export_range(1, 30, 0.5, "suffix:1/s") var hybrid_roll_response := 12.0
 @export var bob_rate := 2.2
@@ -78,7 +82,7 @@ var _roll_sign := 0.0
 var _bob_phase := 0.0
 var _flight_acceleration := Vector3.ZERO
 var _turn_velocity := 0.0
-var _bank_velocity := 0.0
+var _tilt_velocity := Vector2.ZERO
 
 var _visual_tilt := Vector2.ZERO
 var _local_motion := Vector2.ZERO
@@ -203,7 +207,15 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 	# Project world acceleration after turning so yaw alone cannot create a pitch kick.
 	var force := _flight_acceleration / braking_limit
 	var speed_ratio := minf(horizontal.length() / hybrid_max_speed, 1.0)
-	var pitch := -forward_speed / hybrid_max_speed * speed_pitch - force.dot(forward) * acceleration_pitch
+	var travel := clampf(forward_speed / hybrid_max_speed, -1.0, 1.0)
+	var longitudinal := force.dot(forward)
+	var pitch := -travel * speed_pitch
+	if longitudinal >= 0.0:
+		pitch -= longitudinal * acceleration_pitch
+	else:
+		# Fade the braking flare near hover so a short tap doesn't rock the nose back.
+		var flare := hybrid_braking_pitch * smoothstep(0.0, 0.35, travel)
+		pitch = lerpf(pitch, flare, -longitudinal)
 	# Braking after release is not a command to bank in the opposite direction.
 	var roll := 0.0
 	if moving:
@@ -212,16 +224,16 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 	var target := Vector2(pitch, roll).limit_length(combined_tilt_cap) * tilt_amount
 	if not flight_animation_enabled:
 		target = Vector2.ZERO
-	_visual_tilt.x = lerpf(_visual_tilt.x, target.x, 1.0 - exp(-hybrid_pitch_response * delta))
-	# Exact critically damped spring step preserves roll velocity across input changes.
-	var error := _visual_tilt.y - target.y
-	var slope := _bank_velocity + hybrid_roll_response * error
-	var decay := exp(-hybrid_roll_response * delta)
-	_visual_tilt.y = target.y + (error + slope * delta) * decay
-	_bank_velocity = (_bank_velocity - hybrid_roll_response * slope * delta) * decay
+	# Preserve pitch and roll velocity across thrust changes with independent damped springs.
+	var response := Vector2(hybrid_pitch_response, hybrid_roll_response)
+	var error := _visual_tilt - target
+	var slope := _tilt_velocity + response * error
+	var decay := Vector2(exp(-response.x * delta), exp(-response.y * delta))
+	_visual_tilt = target + (error + slope * delta) * decay
+	_tilt_velocity = (_tilt_velocity - response * slope * delta) * decay
 	if not _visual_tilt.is_finite():
 		_visual_tilt = Vector2.ZERO
-		_bank_velocity = 0.0
+		_tilt_velocity = Vector2.ZERO
 
 	_bob_phase = fmod(_bob_phase + bob_rate * delta, TAU)
 	_visual_root.position = _visual_rest_position + Vector3.UP * sin(_bob_phase) * bob_height

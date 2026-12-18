@@ -2,9 +2,34 @@
 
 ## Current milestone
 
-**Phase 1D-3 · Wider Nuclear Strike and faster Hybrid response verified on desktop.** Owner playtest pending. Start a fresh F5 run for the saved settings. Hybrid Arcade defaults to F1 Nuclear Strike Original. F2 selects Hybrid Dynamic and V cycles.
+**Phase 1D-3 · Hybrid flight and camera tuning implemented and verified on desktop.** The latest changes add damped forward lean and braking pitch, and expand F3 into live controls for movement, banking, forward lean, and camera behavior. Debug builds can restore saved tuning across runs. Owner playtest and selection of preferred defaults are pending.
+
+## Next task
+
+Playtest Hybrid Arcade in Godot 4.8 with a fresh **F5** launch. Check the active values in **F3** before comparing runs. A saved `user://flight_test.cfg` can override the project defaults. F1 selects Nuclear Strike Original, F2 selects Hybrid Dynamic, and V cycles between them.
+
+- [ ] **Flight feel.** From hover, try a short forward tap, sustained forward flight, release, reversal, and quick lateral corrections. Judge the initial nose dip, cruising lean, braking flare, and whether bank settles cleanly.
+- [ ] **Camera feel.** Compare both presets on the same route between ApartmentsWest and TowerEast. Orbit during movement and compare **Stay behind helicopter** on and off. Try the F1 position lock, return delay, and return speed. Watch the helicopter silhouette during camera recovery and a jink near a wall.
+- [ ] **Physical controller.** Check drift around center, fine movement with the left stick, right-stick orbit, and simultaneous movement and orbit. Compare sensitivity and recentering with mouse and keyboard.
+- [ ] **Save and restart.** Save one preferred tuning set with F3, stop and relaunch, then confirm the values, camera preset, and switches return. The save belongs to this PC. Record the preferred values so they can be reviewed for project defaults.
+
+Record approval or the specific refinement needed, with the input device, preset, location, input sequence, and relevant F3 values. Update project defaults after the owner approves the values. Phase 2 remains pending until requested. See the [roadmap](ROADMAP.md).
+
+### Phase 1D-3 implementation and checks
 
 **Hybrid banking refinement.** VisualRoot now uses critically damped roll with Hybrid Roll Response at 12/s. Releasing movement returns the bank to level without treating braking as opposite steering. In a matched Godot 4.8 desktop replay at 60 Hz, peak roll rate on a mid-turn stop fell from 116°/s to 67°/s. A seven-tick right tap no longer produced a 2.4° left rebound. Body transforms, velocity, camera transforms and pitch produced the same trace hash across 727 ticks. [Banking preview](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/banking.mp4>) shows turns, a tap and orbit steering. Owner playtest pending.
+
+**F3 → Save.** Debug builds restore movement, banking, forward lean, camera selection, both presets, position lock and rear follow from `user://flight_test.cfg` before flight. Changes and resets stay temporary until saved. Project resources remain unchanged. Two Godot 4.8 desktop processes using an isolated file confirmed all four movement values, both cameras, switches and banking survived restart. An unsaved speed edit did not.
+
+**F3 → Forward lean.** Acceleration pitch adds nose-down tilt, Cruising angle sets sustained forward lean and Braking pitch raises the nose on deceleration. The three sliders span 0–30° and share the existing tilt cap with roll. Smoothing (0.13–1 s) sets time to reach 90% of a steady target from rest. Godot 4.8 desktop tests confirmed live edits, tab switching and restart with 21°, 6°, 14° and 0.42 s. Reset lean restored the original pitch values while retaining speed, banking and FOV edits.
+
+**F3 → Camera → Both cameras.** Save includes mouse and right-stick sensitivity (0.1–3×), return speed (0.1–4×) and return delay (0–3 s in 0.05 s steps). Reset controls restores 1× and 0.75 s. With Stay behind helicopter enabled, delay sets the wait after manual orbit and speed sets how quickly the camera recenters. Godot 4.8 restored a saved 1.25 s across launches. At 60 Hz in rendered flight, delays of 0, 0.75, 1.25 and 3 s began returning after 1, 45, 75 and 180 ticks. One accelerated test logged a Jolt job limit warning that did not recur with rendering enabled. Physical controller testing remains pending.
+
+**F3 → Movement & banking.** Top speed sets normal cruise and the camera's speed reference. Acceleration sets base thrust before the existing multiplier and limits. Braking scales drag on release. Turn smoothing is the yaw rate response time in milliseconds. Higher values soften turns. Reset movement restores just these four defaults. Desktop tests confirmed both tabs fit at 1280 × 720, each slider affected flight, and resetting movement preserved camera and banking edits. At 56 and 200 ms smoothing, the same 16-tick right input turned the body 25.9° and 12.7° respectively.
+
+**F3 → Banking.** Lateral bank and Turn bank set the angle contributions from sideways acceleration and turning at speed. The combined tilt cap still applies. Smoothing is the time in seconds to reach 90% of a steady bank from rest. Higher values feel softer. Reset banking restores the helicopter's project defaults independently of Reset camera. Godot 4.8 desktop checks covered slider clicks in flight, zero and nonzero roll, preset switching, reopening F3 and independent resets.
+
+**Hybrid forward lean.** VisualRoot pitch now uses a damped spring, a stronger initial dip, a shallower cruise angle and a braking flare that fades near hover. In Godot 4.8 at project defaults, nose-down pitch peaked near 18° and settled to 8° after 3 s, previously 15.5° and 13.8°. Braking raised the nose about 11° before leveling. Across 767 ticks of starts, stops, a tap, reversal and turn, body transforms, velocity and camera traces matched the previous controller. Roll matched to 0.00001 rad. [Gameplay and side-view preview](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/pitch.mp4>). Owner feel check pending.
 
 ### Phase 1D-3 measurements
 
@@ -36,9 +61,9 @@ Godot 4.8 stable, 60 physics ticks/s, scripted input in the configured main scen
 
 ### Camera presets
 
-**Camera test menu (debug builds).** F3 opens or closes live controls during Hybrid Arcade flight. Mouse X, right stick X and Q/E orbit both presets and steer held movement relative to the view. **Stay behind helicopter** starts on. After 0.75 s without orbit input the camera eases back behind the body. Automatic rotation keeps held movement in its existing direction to avoid looping turns. Turn the switch off to keep the chosen angle. Adjust stick speed, hold time and return response under HybridCameraRig → Shared Camera Controls.
+**Camera test menu (debug builds).** F3 opens or closes live controls during Hybrid Arcade flight. Mouse X, right stick X and Q/E orbit both presets and steer held movement relative to the view. **Stay behind helicopter** defaults to on. Automatic rotation keeps held movement in its existing direction to avoid looping turns. Turn the switch off to keep the chosen angle.
 
-F1 Nuclear Strike starts locked to CameraTarget without lag or prediction. L independently toggles position lock for F1. F2 selects Hybrid Dynamic and V cycles views. Each preset keeps its slider edits until the run ends. Reset sliders restores the selected preset. Escape leaves the pointer free.
+F1 Nuclear Strike defaults to locking onto CameraTarget without lag or prediction. L independently toggles position lock for F1. F2 selects Hybrid Dynamic and V cycles views. Reset camera restores the selected preset sliders. Escape leaves the pointer free.
 
 Godot 4.8 desktop checks confirmed mouse steering while holding W, menu pointer isolation, simulated right-stick rotation in both directions, deadzone, automatic realignment during lateral flight and free Q orbit. A scripted orbit and approach replay kept the camera and marker sightline clear across 996 samples. Walls can still hide parts of the model. Physical controller and browser checks remain pending.
 
@@ -159,6 +184,7 @@ The [motion recording](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260
 | [`test_arena.tscn`](scenes/levels/test_arena.tscn) | A 1 km × 1 km test arena with four zones, static colliders, and four ground-level spawn markers. The entry scene uses `PlayerSpawn`; run variation is pending. |
 | [`helicopter.tscn`](scenes/player/helicopter.tscn) and [`helicopter_controller.gd`](scenes/player/helicopter_controller.gd) | Own horizontal and vertical flight, jink, sliding collision, collision-safe yaw, and visual tilt. The scene includes the original [placeholder model](assets/models/helicopter_placeholder.tscn), rotors, mount markers, ground sensor, and camera target. |
 | [`camera_rig.tscn`](scenes/camera/camera_rig.tscn) and [`camera_controller.gd`](scenes/camera/camera_controller.gd) | Track the physical `CameraTarget` independently of the visual tilt, using the camera behavior paired with the flight profile. |
+| [`hybrid_camera_rig.tscn`](scenes/camera/hybrid_camera_rig.tscn) and [`camera_test_menu.tscn`](scenes/camera/camera_test_menu.tscn) | The default Hybrid Arcade camera owns preset blending, orbit, tracking, and obstruction handling. The debug menu binds live flight and camera tuning and writes saved values to the local user directory. |
 
 ## Approved decisions
 
@@ -191,6 +217,7 @@ Use **Pending**, **In Progress**, **Implemented**, **Verified**, **Approved**, o
 | Helicopter scene, rotors, and mount markers | Verified | Runtime checks cover placement, collider ownership, and rotor attachment. |
 | Flight across all three profiles | Verified | Runtime movement, release braking, yaw, and wall-contact checks are recorded. Feel awaits owner playtest. |
 | Gameplay camera and visual flight tilt | Verified | Runtime framing, building approaches, tilt transforms, and physics isolation were sampled. Feel awaits owner playtest. |
+| F3 flight and camera tuning | Verified | Desktop checks cover live sliders, independent resets, and saved settings across launches. Preferred defaults and physical-controller feel await owner playtest. |
 | Combat, missions, run generation, upgrades, and gameplay UI | Pending | The tilt debug readout is available for development. |
 | Browser export and playtest | Pending | A smoke test after Phase 3 is proposed. Timing remains open. |
 
