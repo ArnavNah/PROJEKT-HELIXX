@@ -4,6 +4,8 @@
 
 **Phase 1D-3 · Wider Nuclear Strike and faster Hybrid response verified on desktop.** Owner playtest pending. Start a fresh F5 run for the saved settings. Hybrid Arcade defaults to F1 Nuclear Strike Original. F2 selects Hybrid Dynamic and V cycles.
 
+**Hybrid banking refinement.** VisualRoot now uses critically damped roll with Hybrid Roll Response at 12/s. Releasing movement returns the bank to level without treating braking as opposite steering. In a matched Godot 4.8 desktop replay at 60 Hz, peak roll rate on a mid-turn stop fell from 116°/s to 67°/s. A seven-tick right tap no longer produced a 2.4° left rebound. Body transforms, velocity, camera transforms and pitch produced the same trace hash across 727 ticks. [Banking preview](<C:/Users/Prime 3/.codex/visualizations/2026/12/10/01a260a4-7043-7810-8140-d2690d333f3e/banking.mp4>) shows turns, a tap and orbit steering. Owner playtest pending.
+
 ### Phase 1D-3 measurements
 
 Godot 4.8 stable, 60 physics ticks/s, scripted input in the configured main scene. Compared with 44ef3be using the same local helicopter model. The screen footprint is the projected ModelRoot mesh bounds at 1280 × 720, excluding rotating blades. Heading times end within 5° of the requested direction. Reversal measures the first change of velocity sign.
@@ -33,6 +35,14 @@ Godot 4.8 stable, 60 physics ticks/s, scripted input in the configured main scen
 - Playtest quick lateral taps in the street, hold W then D and S, release near a building and compare stopping precision. Switch with V mid-turn and jink. Judge silhouette size, banking and idle nose recovery.
 
 ### Camera presets
+
+**Camera test menu (debug builds).** F3 opens or closes live controls during Hybrid Arcade flight. Mouse X, right stick X and Q/E orbit both presets and steer held movement relative to the view. **Stay behind helicopter** starts on. After 0.75 s without orbit input the camera eases back behind the body. Automatic rotation keeps held movement in its existing direction to avoid looping turns. Turn the switch off to keep the chosen angle. Adjust stick speed, hold time and return response under HybridCameraRig → Shared Camera Controls.
+
+F1 Nuclear Strike starts locked to CameraTarget without lag or prediction. L independently toggles position lock for F1. F2 selects Hybrid Dynamic and V cycles views. Each preset keeps its slider edits until the run ends. Reset sliders restores the selected preset. Escape leaves the pointer free.
+
+Godot 4.8 desktop checks confirmed mouse steering while holding W, menu pointer isolation, simulated right-stick rotation in both directions, deadzone, automatic realignment during lateral flight and free Q orbit. A scripted orbit and approach replay kept the camera and marker sightline clear across 996 samples. Walls can still hide parts of the model. Physical controller and browser checks remain pending.
+
+Godot 4.8 desktop checks measured the locked marker at (50%, 58%) during forward flight and climb. Switching views retained separate FOV settings. Reset restored 56°. Across 996 scripted samples near ApartmentsWest, TowerEast and the course wall, the eye and marker sightline stayed clear. Some helicopter parts still passed behind walls. Owner follow preference pending.
 
 Select HybridCameraRig → Camera Presets to set the startup preset, edit either resource, adjust the 0.35 s blend (zero switches next physics tick), or disable the 1.5 s indicator. Both resources in resources/camera use 12/s follow, 9 m maximum lead, 6/s distance response and 3/s FOV response. The controller blends a private copy using smoothstep from the current mix. Speed filtering runs independently. Both presets share yaw, obstruction, shake and Camera3D.
 
@@ -70,7 +80,7 @@ Distances below use the physical marker. Error is the smoothed target’s distan
 
 Main spawns the helicopter at 9 m, unlocks Y for profile 2, disables legacy tracking, and starts HybridCameraRig with the body, CameraTarget, 40 m/s normal limit and launch yaw. The rig updates movement_yaw before flight physics and tracks accepted motion at priority 10. The controller follows travel above 3 m/s and returns to view yaw when idle. Each successful jink signals the existing camera shake once.
 
-- WASD, arrows, left stick or D-pad fly relative to the view. Space climbs and C or Left Ctrl descends. Mouse X or Q/E orbits. Escape releases capture and left click recaptures it.
+- WASD, arrows, left stick or D-pad fly relative to the view. Space climbs and C or Left Ctrl descends. Escape releases mouse capture and left click recaptures it.
 - Hybrid Flight uses acceleration 30 × thrust multiplier 2.2, counter-thrust up to 1.5×, release drag 2.7×, response 21/s and a 72 m/s² limit. Heading follows at 7.5/s with yaw response 18/s and a 3.5 rad/s cap. Pitch and roll respond at 10/s and 11/s. The 4–75 m limits reference arena Y = 0. Vertical speed approaches ±16 m/s at 7/s and settles at 11/s. Walls and roofs use 3D sliding collision.
 - Pitch and bank follow horizontal acceleration projected onto the helicopter’s axes. Travel speed adds forward pitch and accepted turns add bank. VisualRoot alone receives the 0.52 rad combined tilt limit, 0.07 m bob and separate barrel roll. Left Shift adds 26 m/s toward input or local right, capped at 64 m/s with a 0.8 s cooldown. Show Temp Tilt Debug is off by default.
 - At the 4 m floor, rotor spar and tip bounds crossed the ground during a jink roll. The fuselage collider stays upright. Check this visually before approving minimum altitude.

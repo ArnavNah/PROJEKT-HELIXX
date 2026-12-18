@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/camera/hybrid_camera_controller.gd" id="1_controller"]
+[ext_resource type="PackedScene" path="res://scenes/camera/camera_test_menu.tscn" id="2_menu"]
 
 [node name="HybridCameraRig" type="Node3D"]
 process_physics_priority = 10
@@ -28,5 +29,7 @@ horizontal_alignment = 2
 [node name="HideIndicator" type="Timer" parent="."]
 wait_time = 1.5
 one_shot = true
+
+[node name="CameraTestMenu" parent="." instance=ExtResource("2_menu")]
 
 [connection signal="timeout" from="HideIndicator" to="PresetIndicator" method="hide"]

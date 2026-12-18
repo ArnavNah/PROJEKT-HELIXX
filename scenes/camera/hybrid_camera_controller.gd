@@ -15,6 +15,10 @@ enum CameraPreset { NUCLEAR_STRIKE_ORIGINAL, HYBRID_DYNAMIC }
 ## Time to blend views. Zero applies the selected view on the next physics tick.
 @export_range(0.0, 2.0, 0.01, "suffix:s") var preset_transition_duration := 0.35
 @export var show_camera_preset_indicator := true
+## Keep Nuclear Strike centered on the physical marker without prediction or lag.
+@export var lock_nuclear_follow := true
+## Return to the tail after manual orbit. Disable to keep the chosen angle.
+@export var stay_behind := true
 
 @export_group("Shared Camera Shake")
 @export_range(0.0, 2.0, 0.01, "suffix:m") var shake_on_jink := 0.7
@@ -24,6 +28,9 @@ enum CameraPreset { NUCLEAR_STRIKE_ORIGINAL, HYBRID_DYNAMIC }
 ## Horizontal rotation per screen pixel of captured relative mouse motion.
 @export_range(0.0001, 0.02, 0.0001, "suffix:rad/px") var mouse_sensitivity := 0.0025
 @export_range(0.0, 6.0, 0.01, "suffix:rad/s") var key_turn_rate := 1.8
+@export_range(0.0, 6.0, 0.01, "suffix:rad/s") var stick_turn_rate := 1.8
+@export_range(0.0, 3.0, 0.05, "suffix:s") var orbit_hold_time := 0.75
+@export_range(0.1, 20.0, 0.1, "suffix:1/s") var return_response := 5.0
 @export_group("Shared Camera Obstruction")
 ## Preferred slant range in tight spaces. The live clearance sweep can shorten it.
 @export_range(0.0, 50.0, 0.1, "suffix:m") var preferred_min_distance := 24.0
@@ -50,6 +57,10 @@ var _helicopter: CharacterBody3D
 var _normal_max_speed := 1.0
 var _sweep := ClearanceSweep.new()
 var _yaw := 0.0
+var _held_input_yaw := 0.0
+var _holding_direction := false
+var _orbit_hold := 0.0
+var _returning := false
 var _yaw_rate := 0.0
 var _mouse_pixels := 0.0
 var _discard_capture_motion := false
@@ -60,13 +71,23 @@ var _horizontal_distance := 30.0
 var _obstruction_fraction := 1.0
 var _shake_amplitude := 0.0
 var _shake_time := 0.0
+var _restore_capture := false
+var _test_presets: Array[Preset] = []
 
 @onready var _camera: Camera3D = $Camera3D
+@onready var _menu := $CameraTestMenu
 
 
 func _ready() -> void:
 	set_physics_process(false)
 	set_process_input(false)
+	if OS.is_debug_build():
+		_menu.preset_selected.connect(_select_preset)
+		_menu.lock_changed.connect(_set_follow_lock)
+		_menu.behind_changed.connect(_set_stay_behind)
+		_menu.setting_changed.connect(_change_test_setting)
+		_menu.reset_requested.connect(_reset_test_settings)
+		_menu.close_requested.connect(_toggle_menu)
 
 
 ## Call after placing the helicopter. Pass the active flight controller's normal speed limit.
@@ -85,7 +106,10 @@ func start_tracking(
 	_target = target
 	_helicopter = helicopter
 	_normal_max_speed = maxf(normal_max_speed, FOCUS_EPSILON)
-	_yaw = wrapf(initial_yaw, -PI, PI)
+	_yaw = helicopter.global_rotation.y if stay_behind else wrapf(initial_yaw, -PI, PI)
+	_orbit_hold = 0.0
+	_returning = false
+	_holding_direction = false
 	_previous_body_position = helicopter.global_position
 	_smoothed_target = target.global_position
 	_horizontal_distance = maxf(_settings.base_distance, 1.0)
@@ -110,6 +134,7 @@ func stop_tracking() -> void:
 		get_tree().physics_frame.disconnect(_update_movement_yaw)
 		get_window().focus_exited.disconnect(_release_mouse)
 	_release_mouse()
+	_menu.hide()
 	$PresetIndicator.hide()
 	_yaw_rate = 0.0
 	set_physics_process(false)
@@ -134,7 +159,12 @@ func play_jink_shake() -> void:
 func _input(event: InputEvent) -> void:
 	if not get_window().has_focus():
 		return
-	if event.is_action_pressed(&"camera_preset_nuclear_strike"):
+	if OS.is_debug_build() and event.is_action_pressed(&"camera_debug_menu"):
+		_toggle_menu()
+	elif OS.is_debug_build() and event.is_action_pressed(&"camera_toggle_lock"):
+		if active_preset == CameraPreset.NUCLEAR_STRIKE_ORIGINAL:
+			_set_follow_lock(not lock_nuclear_follow)
+	elif event.is_action_pressed(&"camera_preset_nuclear_strike"):
 		_select_preset(CameraPreset.NUCLEAR_STRIKE_ORIGINAL)
 	elif event.is_action_pressed(&"camera_preset_hybrid_dynamic"):
 		_select_preset(CameraPreset.HYBRID_DYNAMIC)
@@ -143,6 +173,11 @@ func _input(event: InputEvent) -> void:
 			_select_preset(CameraPreset.NUCLEAR_STRIKE_ORIGINAL)
 		else:
 			_select_preset(CameraPreset.HYBRID_DYNAMIC)
+	elif _menu.visible:
+		if event.is_action_pressed(&"ui_cancel"):
+			_restore_capture = false
+			_toggle_menu()
+			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"ui_cancel") and _owns_mouse_capture:
 		_release_mouse()
 		get_viewport().set_input_as_handled()
@@ -159,22 +194,77 @@ func _input(event: InputEvent) -> void:
 			_mouse_pixels += event.screen_relative.x
 
 
+func _toggle_menu() -> void:
+	if _menu.visible:
+		_menu.hide()
+		if _restore_capture and get_window().has_focus():
+			_capture_mouse()
+		return
+	_restore_capture = _owns_mouse_capture
+	_release_mouse()
+	if _test_presets.is_empty():
+		# Slider edits belong to this flight, never to the shared .tres files.
+		_test_presets.assign([nuclear_strike_original.duplicate(), hybrid_dynamic.duplicate()])
+	_menu.show()
+	_refresh_menu()
+
+
+func _refresh_menu() -> void:
+	if _menu.visible:
+		_menu.refresh(active_preset, lock_nuclear_follow, stay_behind, _test_presets[active_preset])
+
+
+func _change_test_setting(property: StringName, value: float) -> void:
+	_test_presets[active_preset].set(property, value)
+	_apply_blend(_blend)
+
+
+func _reset_test_settings() -> void:
+	var original := active_preset == CameraPreset.NUCLEAR_STRIKE_ORIGINAL
+	var source := nuclear_strike_original if original else hybrid_dynamic
+	_test_presets[active_preset] = source.duplicate()
+	_apply_blend(_blend)
+	_refresh_menu()
+
+
+func _set_stay_behind(enabled: bool) -> void:
+	stay_behind = enabled
+	_orbit_hold = 0.0
+	_returning = enabled
+	_mouse_pixels = 0.0
+	_holding_direction = false
+
+
+func _set_follow_lock(enabled: bool) -> void:
+	lock_nuclear_follow = enabled
+	_refresh_menu()
+	_show_indicator()
+
+
 func _select_preset(preset: CameraPreset) -> void:
 	if active_preset == preset:
 		return
 	active_preset = preset
 	_blend_start = _blend
 	_transition_progress = 0.0
+	_refresh_menu()
+	_show_indicator()
+
+
+func _show_indicator() -> void:
 	if show_camera_preset_indicator:
-		$PresetIndicator.text = "F2 · HYBRID DYNAMIC" if preset == CameraPreset.HYBRID_DYNAMIC else "F1 · NUCLEAR STRIKE"
+		if active_preset == CameraPreset.HYBRID_DYNAMIC:
+			$PresetIndicator.text = "F2 · HYBRID DYNAMIC"
+		else:
+			$PresetIndicator.text = "F1 · NUCLEAR · " + ("LOCKED" if lock_nuclear_follow else "SMOOTH")
 		$PresetIndicator.show()
 		$HideIndicator.start()
 
 
 func _apply_blend(weight: float) -> void:
 	_blend = weight
-	var original := nuclear_strike_original
-	var dynamic := hybrid_dynamic
+	var original := nuclear_strike_original if _test_presets.is_empty() else _test_presets[0]
+	var dynamic := hybrid_dynamic if _test_presets.is_empty() else _test_presets[1]
 	_settings.follow_lag = lerpf(original.follow_lag, dynamic.follow_lag, weight)
 	_settings.look_ahead = lerpf(original.look_ahead, dynamic.look_ahead, weight)
 	_settings.max_look_ahead = lerpf(original.max_look_ahead, dynamic.max_look_ahead, weight)
@@ -221,17 +311,34 @@ func _release_mouse() -> void:
 	_mouse_pixels = 0.0
 
 
+func flight_input_yaw(moving: bool) -> float:
+	# A held lateral or reverse command must not turn itself as the camera follows the tail.
+	if not stay_behind:
+		return _yaw
+	if not _holding_direction or _orbit_hold > 0.0:
+		_held_input_yaw = _yaw
+	_holding_direction = moving
+	return _held_input_yaw
+
+
 func _update_movement_yaw() -> void:
-	if not get_window().has_focus():
-		_yaw_rate = 0.0
-		return
 	var delta := get_physics_process_delta_time()
+	_orbit_hold = maxf(0.0, _orbit_hold - delta)
+	_yaw_rate = 0.0
+	if not get_window().has_focus():
+		return
 	var key_rate := Input.get_axis(&"camera_rotate_right", &"camera_rotate_left") * key_turn_rate
-	var angle_step := key_rate * delta - _mouse_pixels * mouse_sensitivity
+	var stick_rate := Input.get_axis(&"pad_yaw_right", &"pad_yaw_left") * stick_turn_rate
+	var angle_step := (key_rate + stick_rate) * delta - _mouse_pixels * mouse_sensitivity
+	_mouse_pixels = 0.0
+	if is_zero_approx(angle_step):
+		return
+	if stay_behind:
+		_orbit_hold = maxf(orbit_hold_time, delta)
+		_returning = true
 	_yaw = wrapf(_yaw + angle_step, -PI, PI)
 	# Bound extrapolation so a single mouse flick does not predict a second flick.
 	_yaw_rate = clampf(angle_step / maxf(delta, FOCUS_EPSILON), -3.6, 3.6)
-	_mouse_pixels = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -239,6 +346,14 @@ func _physics_process(delta: float) -> void:
 		stop_tracking()
 		return
 
+	if stay_behind and _orbit_hold <= 0.0:
+		var heading := _helicopter.global_rotation.y
+		if _returning:
+			_returning = absf(angle_difference(_yaw, heading)) > FOCUS_EPSILON
+			if _returning:
+				heading = lerp_angle(_yaw, heading, _response_weight(return_response, delta))
+		_yaw_rate = angle_difference(_yaw, heading) / delta
+		_yaw = wrapf(heading, -PI, PI)
 	# Position delta reflects accepted collisions even on ticks that skip move_and_slide().
 	var body_position := _helicopter.global_position
 	var actual_velocity := (body_position - _previous_body_position) / delta
@@ -275,7 +390,12 @@ func _response_weight(rate: float, delta: float) -> float:
 func _apply_pose(actual_velocity: Vector3, delta: float) -> void:
 	var anchor := _target.global_position
 	var space := get_world_3d().direct_space_state
-	var desired_eye := _smoothed_target + _orbit_offset(_yaw)
+	# Keep the smooth track warm for A/B switches. Lock only changes the orbit center.
+	var center := anchor.lerp(_smoothed_target, _blend) if lock_nuclear_follow else _smoothed_target
+	if stay_behind:
+		# Keep prediction on the view centerline even during manual orbit.
+		center = anchor + (center - anchor).slide(Basis(Vector3.UP, _yaw).x)
+	var desired_eye := center + _orbit_offset(_yaw)
 	var sweep_origin := _safe_origin(space, anchor)
 	if not sweep_origin.is_finite():
 		_orient_camera(_camera.global_position, anchor, 0.0)
@@ -286,7 +406,7 @@ func _apply_pose(actual_velocity: Vector3, delta: float) -> void:
 		var predicted_displacement := (actual_velocity * obstruction_lookahead).limit_length(16.0)
 		var future_origin := sweep_origin + predicted_displacement
 		var future_yaw := _yaw + _yaw_rate * obstruction_lookahead
-		var future_eye := _smoothed_target + predicted_displacement + _orbit_offset(future_yaw)
+		var future_eye := center + predicted_displacement + _orbit_offset(future_yaw)
 		if _sweep.is_clear(space, future_origin):
 			var predicted_fraction := _sweep.clear_fraction(space, future_origin, future_eye - future_origin)
 			required_fraction = minf(required_fraction, predicted_fraction)
@@ -311,7 +431,7 @@ func _apply_pose(actual_velocity: Vector3, delta: float) -> void:
 	var safe_eye := _sweep_eye(space, sweep_origin, elevated_eye)
 
 	# Preserve the yaw-only flight reference through tilt, obstruction and positional shake.
-	var framing_target := anchor.lerp(_smoothed_target, _obstruction_fraction)
+	var framing_target := anchor.lerp(center, _obstruction_fraction)
 	var framing_height := minf(maxf(_settings.target_height_offset, 0.0), safe_eye.distance_to(anchor) * 0.25)
 	_orient_camera(safe_eye, framing_target, framing_height)
 	if _shake_amplitude > 0.0:

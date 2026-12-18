@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/camera/camera_test_menu.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.047, 0.082, 0.102, 0.96)
+border_width_top = 3
+border_color = Color(0.49, 0.88, 0.72, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="ButtonGroup" id="views"]
+
+[node name="CameraTestMenu" type="PanelContainer"]
+visible = false
+offset_left = 16.0
+offset_top = 94.0
+offset_right = 382.0
+theme_override_styles/panel = SubResource("panel")
+script = ExtResource("1")
+
+[node name="Stack" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.94, 0.79, 1)
+theme_override_font_sizes/font_size = 20
+text = "Camera test"
+
+[node name="Presets" type="HBoxContainer" parent="Stack"]
+layout_mode = 2
+
+[node name="Original" type="Button" parent="Stack/Presets"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("views")
+text = "F1  Nuclear Strike"
+
+[node name="Dynamic" type="Button" parent="Stack/Presets"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("views")
+text = "F2  Hybrid Dynamic"
+
+[node name="Behind" type="CheckButton" parent="Stack"]
+layout_mode = 2
+focus_mode = 0
+text = "Stay behind helicopter"
+tooltip_text = "Orbit with the mouse, right stick or Q/E. Turn off automatic return to keep your angle."
+
+[node name="Lock" type="CheckButton" parent="Stack"]
+layout_mode = 2
+focus_mode = 0
+text = "Lock position    [L]"
+tooltip_text = "Follow the helicopter directly. Turn off to test smoothing and look-ahead."
+
+[node name="Controls" type="GridContainer" parent="Stack"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="Hint" type="Label" parent="Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.79, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+text = "Adjustments last for this run."
+
+[node name="Actions" type="HBoxContainer" parent="Stack"]
+layout_mode = 2
+
+[node name="Reset" type="Button" parent="Stack/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Reset sliders"
+
+[node name="Close" type="Button" parent="Stack/Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Close    F3"

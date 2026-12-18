@@ -36,7 +36,8 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 @export var combined_tilt_cap := 0.52
 @export var tilt_amount := 1.0
 @export var hybrid_pitch_response := 10.0
-@export var hybrid_roll_response := 11.0
+## Critically damped roll. Higher values reach the requested bank sooner.
+@export_range(1, 30, 0.5, "suffix:1/s") var hybrid_roll_response := 12.0
 @export var bob_rate := 2.2
 @export var bob_height := 0.07
 
@@ -77,6 +78,7 @@ var _roll_sign := 0.0
 var _bob_phase := 0.0
 var _flight_acceleration := Vector3.ZERO
 var _turn_velocity := 0.0
+var _bank_velocity := 0.0
 
 var _visual_tilt := Vector2.ZERO
 var _local_motion := Vector2.ZERO
@@ -121,8 +123,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _fly_hybrid(delta: float) -> void:
-	var direction := _movement_input(Basis(Vector3.UP, hybrid_camera.movement_yaw), &"move_left", &"move_right")
-	var moving := not direction.is_zero_approx()
+	var input := _movement_input(Basis.IDENTITY, &"move_left", &"move_right")
+	var moving := not input.is_zero_approx()
+	var direction := Basis(Vector3.UP, hybrid_camera.flight_input_yaw(moving)) * input
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var thrust := hybrid_acceleration * thrust_multiplier
 	var drag := thrust / hybrid_max_speed
@@ -169,7 +172,7 @@ func _fly_hybrid(delta: float) -> void:
 
 	horizontal = Vector3(velocity.x, 0.0, velocity.z)
 	var yaw_rate := _follow_travel(horizontal, moving, delta)
-	_update_hybrid_visuals(horizontal, yaw_rate, delta)
+	_update_hybrid_visuals(horizontal, yaw_rate, moving, delta)
 
 
 func _follow_travel(horizontal: Vector3, moving: bool, delta: float) -> float:
@@ -193,7 +196,7 @@ func _follow_travel(horizontal: Vector3, moving: bool, delta: float) -> float:
 	return _turn_velocity
 
 
-func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, delta: float) -> void:
+func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, delta: float) -> void:
 	var forward := -global_basis.z
 	var right := global_basis.x
 	var forward_speed := horizontal.dot(forward)
@@ -201,15 +204,24 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, delta: float) 
 	var force := _flight_acceleration / braking_limit
 	var speed_ratio := minf(horizontal.length() / hybrid_max_speed, 1.0)
 	var pitch := -forward_speed / hybrid_max_speed * speed_pitch - force.dot(forward) * acceleration_pitch
-	var roll := -force.dot(right) * acceleration_bank
-	roll += clampf(yaw_rate / turn_rate_scale, -1.0, 1.0) * moving_bank * speed_ratio
+	# Braking after release is not a command to bank in the opposite direction.
+	var roll := 0.0
+	if moving:
+		roll = -force.dot(right) * acceleration_bank
+		roll += clampf(yaw_rate / turn_rate_scale, -1.0, 1.0) * moving_bank * speed_ratio
 	var target := Vector2(pitch, roll).limit_length(combined_tilt_cap) * tilt_amount
 	if not flight_animation_enabled:
 		target = Vector2.ZERO
 	_visual_tilt.x = lerpf(_visual_tilt.x, target.x, 1.0 - exp(-hybrid_pitch_response * delta))
-	_visual_tilt.y = lerpf(_visual_tilt.y, target.y, 1.0 - exp(-hybrid_roll_response * delta))
+	# Exact critically damped spring step preserves roll velocity across input changes.
+	var error := _visual_tilt.y - target.y
+	var slope := _bank_velocity + hybrid_roll_response * error
+	var decay := exp(-hybrid_roll_response * delta)
+	_visual_tilt.y = target.y + (error + slope * delta) * decay
+	_bank_velocity = (_bank_velocity - hybrid_roll_response * slope * delta) * decay
 	if not _visual_tilt.is_finite():
 		_visual_tilt = Vector2.ZERO
+		_bank_velocity = 0.0
 
 	_bob_phase = fmod(_bob_phase + bob_rate * delta, TAU)
 	_visual_root.position = _visual_rest_position + Vector3.UP * sin(_bob_phase) * bob_height
