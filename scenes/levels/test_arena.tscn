@@ -3,6 +3,7 @@
 [ext_resource type="Material" path="res://assets/materials/arena_ground.tres" id="1_ground"]
 [ext_resource type="PackedScene" path="res://scenes/levels/graybox_house.tscn" id="2_house"]
 [ext_resource type="PackedScene" path="res://scenes/levels/graybox_bollard.tscn" id="3_bollard"]
+[ext_resource type="PackedScene" path="res://scenes/combat/test_dummy.tscn" id="4_dummy"]
 
 [sub_resource type="Environment" id="ArenaEnvironment"]
 background_mode = 1
@@ -316,6 +317,28 @@ mesh = SubResource("Plane_Perimeter_3_994")
 
 [node name="OpenFlightZone" type="Node3D" parent="TestZones"]
 position = Vector3(-240, 0, -245)
+
+[node name="GunneryRange" type="Node3D" parent="TestZones/OpenFlightZone"]
+
+[node name="NearLeft" parent="TestZones/OpenFlightZone/GunneryRange" instance=ExtResource("4_dummy")]
+position = Vector3(-7, 1.5, -14)
+rotation = Vector3(0, 0.46, 0)
+
+[node name="NearRight" parent="TestZones/OpenFlightZone/GunneryRange" instance=ExtResource("4_dummy")]
+position = Vector3(10, 1.5, -21)
+rotation = Vector3(0, -0.44, 0)
+
+[node name="FarLeft" parent="TestZones/OpenFlightZone/GunneryRange" instance=ExtResource("4_dummy")]
+position = Vector3(-18, 1.5, -30)
+rotation = Vector3(0, 0.54, 0)
+
+[node name="FarRight" parent="TestZones/OpenFlightZone/GunneryRange" instance=ExtResource("4_dummy")]
+position = Vector3(6, 1.5, -41)
+rotation = Vector3(0, -0.15, 0)
+
+[node name="Rear" parent="TestZones/OpenFlightZone/GunneryRange" instance=ExtResource("4_dummy")]
+position = Vector3(5, 1.5, 14)
+rotation = Vector3(0, -2.8, 0)
 
 [node name="ZoneOutline" type="Node3D" parent="TestZones/OpenFlightZone"]
 

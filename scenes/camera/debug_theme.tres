@@ -1,0 +1,74 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="Button"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.115, 0.158, 0.18, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.19, 0.265, 0.29, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Selected"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.5, 0.91, 0.76, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.19, 0.25, 0.28, 1)
+
+[sub_resource type="StyleBoxFlat" id="Fill"]
+bg_color = Color(0.4, 0.8, 0.69, 1)
+
+[sub_resource type="Gradient" id="Dot"]
+offsets = PackedFloat32Array(0, 0.78, 1)
+colors = PackedColorArray(0.8, 1, 0.93, 1, 0.8, 1, 0.93, 1, 0.8, 1, 0.93, 0)
+
+[sub_resource type="GradientTexture2D" id="Thumb"]
+gradient = SubResource("Dot")
+width = 12
+height = 12
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[resource]
+default_font_size = 14
+Label/colors/font_color = Color(0.82, 0.87, 0.9, 1)
+Button/font_sizes/font_size = 13
+Button/colors/font_color = Color(0.83, 0.88, 0.91, 1)
+Button/colors/font_pressed_color = Color(0.025, 0.09, 0.085, 1)
+Button/colors/font_hover_pressed_color = Color(0.025, 0.09, 0.085, 1)
+Button/styles/normal = SubResource("Button")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Selected")
+Button/styles/hover_pressed = SubResource("Selected")
+CheckButton/colors/font_pressed_color = Color(0.55, 0.94, 0.79, 1)
+CheckButton/colors/font_hover_pressed_color = Color(0.78, 1, 0.92, 1)
+HSlider/styles/slider = SubResource("Track")
+HSlider/styles/grabber_area = SubResource("Fill")
+HSlider/styles/grabber_area_highlight = SubResource("Selected")
+HSlider/icons/grabber = SubResource("Thumb")
+HSlider/icons/grabber_highlight = SubResource("Thumb")
+HSlider/icons/grabber_disabled = SubResource("Thumb")

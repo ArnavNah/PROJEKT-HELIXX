@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/camera/hybrid_camera_controller.gd" id="1_controller"]
 [ext_resource type="PackedScene" path="res://scenes/camera/camera_test_menu.tscn" id="2_menu"]
+[ext_resource type="PackedScene" path="res://scenes/camera/flight_controls.tscn" id="3_controls"]
 
 [node name="HybridCameraRig" type="Node3D"]
 process_physics_priority = 10
@@ -31,5 +32,7 @@ wait_time = 1.5
 one_shot = true
 
 [node name="CameraTestMenu" parent="." instance=ExtResource("2_menu")]
+
+[node name="FlightControls" parent="." instance=ExtResource("3_controls")]
 
 [connection signal="timeout" from="HideIndicator" to="PresetIndicator" method="hide"]

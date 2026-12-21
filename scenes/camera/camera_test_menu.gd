@@ -5,10 +5,12 @@ signal lock_changed(enabled: bool)
 signal behind_changed(enabled: bool)
 signal setting_changed(property: StringName, value: float)
 signal orbit_changed(property: StringName, value: float)
+signal shake_changed(scale: float, rotor: float, sway: float)
 signal reset_requested
 signal save_requested
 signal speed_changed(speed: float)
 signal close_requested
+signal test_requested
 
 const SETTINGS_PATH := "user://flight_test.cfg"
 const CAMERA_SECTIONS := ["nuclear_strike", "hybrid_dynamic"]
@@ -30,6 +32,8 @@ var _flight_defaults: Dictionary[StringName, float] = {}
 @onready var _lock: CheckButton = $Stack/Lock
 @onready var _controls: GridContainer = $Stack/Controls
 @onready var _orbit: GridContainer = $Stack/Orbit
+@onready var _shake: GridContainer = $Stack/ShakePanel/Controls
+@onready var _shake_enabled: CheckButton = $Stack/ShakePanel/Enabled
 
 
 func _ready() -> void:
@@ -39,17 +43,27 @@ func _ready() -> void:
 	_dynamic.pressed.connect(preset_selected.emit.bind(1))
 	_lock.toggled.connect(lock_changed.emit)
 	$Stack/Behind.toggled.connect(behind_changed.emit)
-	$Stack/Actions/Reset.pressed.connect(reset_requested.emit)
+	$Stack/ResetCamera.pressed.connect(reset_requested.emit)
 	$Stack/Actions/Save.pressed.connect(save_requested.emit)
 	$Stack/Actions/Close.pressed.connect(close_requested.emit)
+	$Stack/Actions/Test.pressed.connect(func() -> void:
+		close_requested.emit()
+		test_requested.emit()
+	)
 	for page in $Stack/Pages.get_children():
 		page.pressed.connect(_show_page)
 	$Stack/PitchHeader/Reset.pressed.connect(_reset_group.bind(_pitch))
 	$Stack/MoveHeader/Reset.pressed.connect(_reset_group.bind(_movement))
 	$Stack/BankHeader/Reset.pressed.connect(_reset_group.bind(_banking))
 	$Stack/OrbitHeader/Reset.pressed.connect(_reset_orbit)
-	_add_slider(&"mouse_sensitivity", "Mouse sensitivity", 0.1, 3, 0.05, "×", _orbit)
-	_add_slider(&"stick_turn_rate", "Right stick sensitivity", 0.1, 3, 0.05, "×", _orbit)
+	$Stack/Balanced.pressed.connect(_apply_balanced)
+	$Stack/ShakePanel/Reset.pressed.connect(_set_shake_controls.bind(true, 100.0))
+	_shake_enabled.toggled.connect(func(_enabled: bool) -> void: _update_shake())
+	_add_slider(&"intensity", "Intensity", 0, 200, 5, "%", _shake, 100.0)
+	_add_slider(&"rotor", "Rotor vibration", 0, 200, 5, "%", _shake, 100.0)
+	_add_slider(&"sway", "Smooth sway", 0, 100, 5, "%", _shake, 0.0)
+	_add_slider(&"mouse_sensitivity", "Mouse", 0.1, 3, 0.05, "×", _orbit)
+	_add_slider(&"stick_turn_rate", "Right stick", 0.1, 3, 0.05, "×", _orbit)
 	_add_slider(&"return_response", "Return speed", 0.1, 4, 0.05, "×", _orbit)
 	_orbit.get_node("return_response").tooltip_text = "Higher values return faster when Stay behind helicopter is on."
 	_add_slider(&"hybrid_max_speed", "Top speed", 10, 100, 1, " m/s", _movement)
@@ -59,7 +73,7 @@ func _ready() -> void:
 	_add_slider(&"acceleration_bank", "Lateral bank", 0, 30, 0.5, "°", _banking)
 	_add_slider(&"moving_bank", "Turn bank", 0, 30, 0.5, "°", _banking)
 	_add_slider(&"hybrid_roll_response", "Smoothing", 0.13, 1.0, 0.01, " s", _banking)
-	_add_slider(&"acceleration_pitch", "Acceleration pitch", 0, 30, 0.5, "°", _pitch)
+	_add_slider(&"acceleration_pitch", "Nose dip", 0, 30, 0.5, "°", _pitch)
 	_add_slider(&"speed_pitch", "Cruising angle", 0, 30, 0.5, "°", _pitch)
 	_add_slider(&"hybrid_braking_pitch", "Braking pitch", 0, 30, 0.5, "°", _pitch)
 	_add_slider(&"hybrid_pitch_response", "Smoothing", 0.13, 1.0, 0.01, " s", _pitch)
@@ -71,16 +85,24 @@ func _ready() -> void:
 	_add_slider(&"look_ahead", "Look-ahead", 0, 0.5, 0.01, " s")
 	_add_slider(&"speed_fov", "Speed FOV", 0, 30, 1, "°")
 	_add_slider(&"speed_distance", "Speed orbit", 0, 20, 0.5, " m")
+	_movement.get_node("stop_drag_multiplier").tooltip_text = "Higher values slow the helicopter faster on release."
+	_movement.get_node("yaw_response").tooltip_text = "Longer smoothing softens direction changes."
+	_banking.get_node("hybrid_roll_response").tooltip_text = "Longer smoothing softens roll."
+	_pitch.get_node("hybrid_pitch_response").tooltip_text = "Soften the nose dip and braking flare."
+	_shake.get_node("sway").tooltip_text = "Slow drift with a level horizon in both views."
+	_show_page()
 
 
 func _show_page() -> void:
 	var camera: bool = $Stack/Pages/Camera.button_pressed
-	for node in [$Stack/MoveHeader, _movement, $Stack/MoveHint, $Stack/Divider,
-			$Stack/BankHeader, _banking, $Stack/BankHint]:
+	$Stack/ShakePanel.visible = $Stack/Pages/Shake.button_pressed
+	for node in [$Stack/Balanced, $Stack/MoveHeader, _movement, $Stack/Divider, $Stack/BankHeader, _banking]:
 		node.visible = $Stack/Pages/Flight.button_pressed
-	for node in [$Stack/PitchHeader, _pitch, $Stack/PitchHint]:
+	for node in [$Stack/PitchHeader, _pitch]:
 		node.visible = $Stack/Pages/Pitch.button_pressed
-	for node in [$Stack/OrbitHeader, _orbit, $Stack/Presets, $Stack/Behind, _controls, $Stack/Actions/Reset]:
+	for node in [$Stack/OrbitHeader, _orbit]:
+		node.visible = $Stack/Pages/Orbit.button_pressed
+	for node in [$Stack/Presets, $Stack/Behind, _controls, $Stack/ResetCamera]:
 		node.visible = camera
 	_lock.visible = camera and _original.button_pressed
 	reset_size()
@@ -106,6 +128,34 @@ func bind_flight(helicopter: CharacterBody3D) -> void:
 			if child is HSlider:
 				_flight_defaults[child.name] = _helicopter.get(child.name)
 	_refresh_flight()
+
+
+func _apply_balanced() -> void:
+	for property in _flight_defaults:
+		_helicopter.set(property, _flight_defaults[property])
+	_refresh_flight()
+	mark_changed()
+
+
+func _set_shake_controls(enabled: bool, intensity: float, rotor: float = 100.0, sway: float = 0.0) -> void:
+	_shake_enabled.set_pressed_no_signal(enabled)
+	_shake.get_node("intensity").set_value_no_signal(intensity)
+	_shake.get_node("rotor").set_value_no_signal(rotor)
+	_shake.get_node("sway").set_value_no_signal(sway)
+	_update_shake()
+
+
+func _update_shake() -> void:
+	for key in ["intensity", "rotor", "sway"]:
+		var slider: HSlider = _shake.get_node(key)
+		slider.editable = _shake_enabled.button_pressed
+		_shake.get_node(key + "_value").text = str(int(slider.value)) + "%"
+	shake_changed.emit(
+		_shake.get_node("intensity").value / 100.0 if _shake_enabled.button_pressed else 0.0,
+		_shake.get_node("rotor").value / 100.0,
+		_shake.get_node("sway").value / 100.0
+	)
+	mark_changed()
 
 
 func _reset_group(grid: GridContainer) -> void:
@@ -140,7 +190,7 @@ func _refresh_flight() -> void:
 
 
 func mark_changed() -> void:
-	$Stack/Hint.text = "Unsaved changes"
+	$Stack/Header/Hint.text = "Unsaved changes"
 
 
 func save_settings(presets: Array[Preset], index: int, locked: bool, behind: bool) -> void:
@@ -148,6 +198,10 @@ func save_settings(presets: Array[Preset], index: int, locked: bool, behind: boo
 	config.set_value("camera", "preset", index)
 	config.set_value("camera", "lock", locked)
 	config.set_value("camera", "behind", behind)
+	config.set_value("shake", "sway", _shake.get_node("sway").value)
+	config.set_value("shake", "rotor", _shake.get_node("rotor").value)
+	config.set_value("shake", "enabled", _shake_enabled.button_pressed)
+	config.set_value("shake", "intensity", _shake.get_node("intensity").value)
 	for child in _orbit.get_children():
 		if child is HSlider:
 			config.set_value("orbit", child.name, child.value)
@@ -161,7 +215,7 @@ func save_settings(presets: Array[Preset], index: int, locked: bool, behind: boo
 			if child is HSlider:
 				config.set_value(_flight_sections[grid], child.name, _helicopter.get(child.name))
 	var result := config.save(SETTINGS_PATH)
-	$Stack/Hint.text = "Flight and camera settings saved." if result == OK else "Save failed. Try again."
+	$Stack/Header/Hint.text = "Saved locally" if result == OK else "Save failed. Try again."
 	if result != OK:
 		push_warning("Flight settings save failed. " + error_string(result))
 
@@ -171,8 +225,16 @@ func load_settings(presets: Array[Preset]) -> ConfigFile:
 	if not FileAccess.file_exists(SETTINGS_PATH):
 		return config
 	if config.load(SETTINGS_PATH) != OK:
-		$Stack/Hint.text = "Could not load saved settings."
+		$Stack/Header/Hint.text = "Load failed"
 		return ConfigFile.new()
+	var enabled: Variant = config.get_value("shake", "enabled", true)
+	var intensity: Variant = config.get_value("shake", "intensity", 100.0)
+	if enabled is bool and _in_range(intensity, 0.0, 200.0):
+		var rotor: Variant = config.get_value("shake", "rotor", 100.0)
+		var sway: Variant = config.get_value("shake", "sway", 0.0)
+		_set_shake_controls(enabled, intensity,
+			rotor if _in_range(rotor, 0.0, 200.0) else 100.0,
+			sway if _in_range(sway, 0.0, 100.0) else 0.0)
 	for child in _orbit.get_children():
 		if child is HSlider:
 			var saved: Variant = config.get_value("orbit", child.name, child.get_meta("default_value"))
@@ -194,7 +256,7 @@ func load_settings(presets: Array[Preset]) -> ConfigFile:
 				if _in_range(raw, minf(a, b), maxf(a, b)):
 					_helicopter.set(child.name, raw)
 	_refresh_flight()
-	$Stack/Hint.text = "Loaded saved settings."
+	$Stack/Header/Hint.text = "Loaded locally"
 	return config
 
 
@@ -218,23 +280,26 @@ func _add_slider(
 	slider.max_value = high
 	slider.step = step
 	slider.focus_mode = Control.FOCUS_NONE
-	slider.custom_minimum_size = Vector2(124, 28)
+	slider.custom_minimum_size = Vector2(108, 22)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_child(slider)
 	var readout := Label.new()
 	readout.name = property + "_value"
 	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	readout.custom_minimum_size.x = 64
+	readout.custom_minimum_size.x = 66
+	readout.add_theme_color_override("font_color", Color("91edd0"))
 	readout.set_meta("unit", unit)
 	grid.add_child(readout)
-	if grid == _orbit:
+	if grid == _orbit or grid == _shake:
 		slider.set_meta("default_value", default_value)
 		slider.set_value_no_signal(default_value)
 		readout.text = str(snappedf(default_value, 0.01)) + unit
 	slider.value_changed.connect(func(value: float) -> void:
 		mark_changed()
 		readout.text = str(snappedf(value, 0.01)) + unit
-		if grid == _orbit:
+		if grid == _shake:
+			_update_shake()
+		elif grid == _orbit:
 			orbit_changed.emit(property, value)
 		elif grid != _controls:
 			_helicopter.set(property, _flight_value(property, value, false))

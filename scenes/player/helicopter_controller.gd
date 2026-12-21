@@ -1,15 +1,20 @@
 extends CharacterBody3D
 
 signal jinked
+signal hard_impact(normal_speed: float)
 
+const WingTrails := preload("res://scenes/player/wing_trails.gd")
+const FlightEffects := preload("res://scenes/player/flight_effects.gd")
 const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 
 @export_group("Hybrid Flight")
 @export_range(1, 100, 0.1, "suffix:m/s") var hybrid_max_speed := 40.0
-@export_range(1, 100, 0.1, "suffix:m/s²") var hybrid_acceleration := 30.0
+@export_range(1, 100, 0.1, "suffix:m/s²") var hybrid_acceleration := 32.0
 @export var thrust_multiplier := 2.2
 @export var counter_thrust := 1.5
-@export var stop_drag_multiplier := 2.7
+@export var stop_drag_multiplier := 3.0
+## Ignore gentle contact and tangential motion along a wall.
+@export_range(1, 40, 1, "suffix:m/s") var impact_threshold := 10.0
 ## How quickly the rotor thrust responds to changes in stick direction.
 @export_range(1, 40, 0.5, "suffix:1/s") var thrust_response := 21.0
 @export_range(1, 120, 1, "suffix:m/s²") var braking_limit := 72.0
@@ -29,7 +34,7 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 
 @export_group("Hybrid Tilt and Bob")
 ## Nose-down angle at steady forward cruise.
-@export_range(0, 0.52, 0.005, "radians_as_degrees") var speed_pitch := 0.14
+@export_range(0, 0.52, 0.005, "radians_as_degrees") var speed_pitch := deg_to_rad(10.0)
 ## Extra nose-down pitch while building forward speed.
 @export_range(0, 0.52, 0.005, "radians_as_degrees") var acceleration_pitch := 0.42
 ## Nose-up flare while slowing down.
@@ -44,6 +49,11 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 @export_range(1, 30, 0.5, "suffix:1/s") var hybrid_roll_response := 12.0
 @export var bob_rate := 2.2
 @export var bob_height := 0.07
+@export_subgroup("Idle Hover")
+@export_range(0.0, 0.6, 0.01, "suffix:m") var hover_height := 0.28
+@export_range(0.0, 0.3, 0.01, "suffix:m") var hover_sway := 0.14
+@export_range(0.0, 5.0, 0.1, "degrees") var hover_bank := 2.2
+@export_range(0.0, 5.0, 0.1, "degrees") var hover_pitch := 1.4
 
 @export_group("Hybrid Jink")
 @export var jink_impulse := 26.0
@@ -80,8 +90,10 @@ var _cooldown := 0.0
 var _roll_elapsed := 0.0
 var _roll_sign := 0.0
 var _bob_phase := 0.0
+var _hover_weight := 0.0
 var _flight_acceleration := Vector3.ZERO
 var _turn_velocity := 0.0
+var _reversing := false
 var _tilt_velocity := Vector2.ZERO
 
 var _visual_tilt := Vector2.ZERO
@@ -89,6 +101,9 @@ var _local_motion := Vector2.ZERO
 var _accepted_yaw_rate := 0.0
 
 @onready var _visual_root: Node3D = $VisualRoot
+@onready var _trails := $VisualRoot/WingTrails as WingTrails
+@onready var _effects := $FlightEffects as FlightEffects
+@onready var _ground: RayCast3D = $GroundDetection
 @onready var _visual_rest_basis: Basis = _visual_root.basis
 @onready var _visual_rest_position := _visual_root.position
 @onready var _tilt_debug: Label = $TempTiltDebug
@@ -129,7 +144,9 @@ func _physics_process(delta: float) -> void:
 func _fly_hybrid(delta: float) -> void:
 	var input := _movement_input(Basis.IDENTITY, &"move_left", &"move_right")
 	var moving := not input.is_zero_approx()
-	var direction := Basis(Vector3.UP, hybrid_camera.flight_input_yaw(moving)) * input
+	var input_yaw := hybrid_camera.flight_input_yaw(moving)
+	var input_basis := Basis(Vector3.UP, input_yaw)
+	var direction := input_basis * input
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var thrust := hybrid_acceleration * thrust_multiplier
 	var drag := thrust / hybrid_max_speed
@@ -166,25 +183,45 @@ func _fly_hybrid(delta: float) -> void:
 	var next_height := clampf(height + climb_rate * delta, min_altitude, max_altitude)
 	velocity = horizontal
 	velocity.y = (next_height - height) / delta
+	var incoming := velocity
 	if move_and_slide():
+		var impact_speed := 0.0
+		var contact: KinematicCollision3D
 		for index in get_slide_collision_count():
-			var normal := get_slide_collision(index).get_normal()
+			var collision := get_slide_collision(index)
+			var normal := collision.get_normal()
+			var speed_into_surface := -incoming.dot(normal)
+			if speed_into_surface > impact_speed:
+				impact_speed = speed_into_surface
+				contact = collision
 			if velocity.dot(normal) < 0.0:
 				velocity = velocity.slide(normal)
 			if _flight_acceleration.dot(normal) < 0.0:
 				_flight_acceleration = _flight_acceleration.slide(normal)
+		if contact and impact_speed > impact_threshold:
+			_effects.spark(contact.get_position(), contact.get_normal(), impact_speed / hybrid_max_speed)
+			hard_impact.emit(impact_speed)
 
+	_effects.update_dust(_ground, global_position.y)
 	horizontal = Vector3(velocity.x, 0.0, velocity.z)
-	var yaw_rate := _follow_travel(horizontal, moving, delta)
+	# Keep the nose forward until backward momentum clears, even on release or W.
+	if input.z > absf(input.x) * 0.1:
+		_reversing = true
+	elif horizontal.dot(input_basis.z) <= 0.0 or (moving and absf(input.x) > absf(input.z)):
+		_reversing = false
+	var yaw_rate := _follow_travel(horizontal, moving, input_yaw, delta)
 	_update_hybrid_visuals(horizontal, yaw_rate, moving, delta)
 
 
-func _follow_travel(horizontal: Vector3, moving: bool, delta: float) -> float:
+func _follow_travel(horizontal: Vector3, moving: bool, input_yaw: float, delta: float) -> float:
 	var speed := horizontal.length()
 	var yaw := global_rotation.y
 	var target := hybrid_camera.movement_yaw
 	var rate := idle_follow_rate
-	if speed > heading_threshold:
+	if _reversing:
+		target = input_yaw if moving else yaw
+		rate = heading_follow_rate
+	elif speed > heading_threshold:
 		target = atan2(-horizontal.x, -horizontal.z)
 		rate = clampf((speed - heading_threshold) / heading_ramp, 0.0, 1.0) * heading_follow_rate
 	elif moving:
@@ -225,7 +262,13 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 	if not flight_animation_enabled:
 		target = Vector2.ZERO
 	# Preserve pitch and roll velocity across thrust changes with independent damped springs.
-	var response := Vector2(hybrid_pitch_response, hybrid_roll_response)
+	# Ease out of a bank more slowly than we commit to a turn.
+	var roll_rate := hybrid_roll_response
+	if is_zero_approx(target.y) or (target.y * _visual_tilt.y > 0.0 and absf(target.y) < absf(_visual_tilt.y)):
+		roll_rate *= 0.70
+	elif target.y * _visual_tilt.y < 0.0:
+		roll_rate *= 0.85
+	var response := Vector2(hybrid_pitch_response, roll_rate)
 	var error := _visual_tilt - target
 	var slope := _tilt_velocity + response * error
 	var decay := Vector2(exp(-response.x * delta), exp(-response.y * delta))
@@ -235,13 +278,32 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 		_visual_tilt = Vector2.ZERO
 		_tilt_velocity = Vector2.ZERO
 
-	_bob_phase = fmod(_bob_phase + bob_rate * delta, TAU)
-	_visual_root.position = _visual_rest_position + Vector3.UP * sin(_bob_phase) * bob_height
 	_roll_elapsed = minf(_roll_elapsed + delta, jink_roll_time)
-	var barrel := _roll_sign * TAU * _roll_elapsed / jink_roll_time
-	var ordinary := Basis.from_euler(Vector3(_visual_tilt.x, 0.0, _visual_tilt.y))
+	var progress := _roll_elapsed / jink_roll_time
+	var barrel := _roll_sign * TAU * smoothstep(0.0, 1.0, progress)
+	var rolling := _roll_sign != 0.0 and progress < 1.0
+	var angles := _visual_tilt + _update_hover(moving or rolling, delta)
+	var ordinary := Basis.from_euler(Vector3(angles.x, 0.0, angles.y))
 	_visual_root.basis = _visual_rest_basis * ordinary * Basis(Vector3.BACK, barrel)
-	_show_debug("Hybrid Arcade", _visual_tilt * (180.0 / PI), rad_to_deg(yaw_rate))
+	var jink := sin(PI * progress) if _roll_sign != 0.0 else 0.0
+	var bank := smoothstep(0.12, 0.32, absf(_visual_tilt.y)) * smoothstep(0.35, 0.8, speed_ratio)
+	_trails.advance(delta, _visual_root.global_transform, maxf(jink, bank * 0.55))
+	_show_debug("Hybrid Arcade", angles * (180.0 / PI), rad_to_deg(yaw_rate))
+
+
+func _update_hover(maneuvering: bool, delta: float) -> Vector2:
+	# Wait for braking and vertical motion to settle. Yield quickly to player input.
+	var idle := flight_animation_enabled and not maneuvering and velocity.length() < stop_threshold
+	var rate := 2.8 if idle else 12.0
+	_hover_weight = lerpf(_hover_weight, float(idle), 1.0 - exp(-rate * delta))
+	# The three rhythms line up after four bobs, so wrapping never snaps the pose.
+	_bob_phase = fmod(_bob_phase + bob_rate * delta, 4.0 * TAU)
+	var lift := lerpf(bob_height, hover_height, _hover_weight) * sin(_bob_phase)
+	var sway := sin(_bob_phase * 0.75) * _hover_weight
+	var pitch := sin(_bob_phase * 1.25) * _hover_weight
+	_visual_root.position = _visual_rest_position + Vector3(sway * hover_sway, lift, 0.0)
+	# Bank back toward center at the edge of each sway. Only the model moves.
+	return Vector2(pitch * deg_to_rad(hover_pitch), sway * deg_to_rad(hover_bank))
 
 
 func _show_debug(profile: String, angles: Vector2, yaw_rate: float) -> void:

@@ -2,18 +2,62 @@
 
 ## Current milestone
 
-**Phase 1D-3 · Hybrid flight and camera tuning implemented and verified on desktop.** The latest changes add damped forward lean and braking pitch, and expand F3 into live controls for movement, banking, forward lean, and camera behavior. Debug builds can restore saved tuning across runs. Owner playtest and selection of preferred defaults are pending.
+**Phase 2A · Automatic nose gun — shooting and lock feedback revised, owner playtest pending.** The first pass needed clearer aiming, firing and hit feedback. The existing ChinGun tracks independently of camera orbit. Flight input, camera shake and wing mounts are unchanged.
+
+Prototype defaults in [standard_machine_gun.tres](resources/weapons/standard_machine_gun.tres) are 8 damage at 12 shots/s, 65 m range and a 180° forward arc. [NoseGun](scenes/combat/nose_gun.gd) scans every 75 ms from a stable mount reference. It favors central targets in close ties, briefly holds a valid lock for 0.24 s and discounts its distance score by 20%. The barrel turns at up to 420°/s and eases into alignment. Within 2° of aim, a ray along the barrel must still hit the selected plate before firing. World geometry blocks hits. Damageable targets use physics layer 3 and the gun_targets group.
+
+Five [test dummies](scenes/combat/test_dummy.tscn) occupy the open flight zone. Four start ahead of the helipad and one behind. Each starts with 192 HP, drops after 24 hits at default damage and returns after 10 s. Their hitboxes now match the tilted discs. Secondary weapons remain deferred.
+
+[Gun feedback](scenes/combat/gun_feedback.gd) shows amber acquisition brackets that tighten and turn mint on alignment, plus a small health bar. [Shot effects](scenes/combat/gun_shot.gd) pair a short muzzle burst and recoil with pooled moving tracers so higher fire rates do not block shots or shrink streaks, and skip impact effects if the victim was already destroyed before arrival. Sparks and alternating damage numbers mark impact. Gold indicates a finishing hit. [NoseGun](scenes/combat/nose_gun.gd) now pins the ChinGun collar to its `VisualRoot` socket through steep aim, banking and jink barrel rolls, and clamps tracking yaw to the forward firing arc so close flyovers cannot whip 360°. Teleported world-space particle emitters in [gun_shot.gd](scenes/combat/gun_shot.gd) and [flight_effects.gd](scenes/player/flight_effects.gd) now call `reset_physics_interpolation()`, and [wing_trails.gd](scenes/player/wing_trails.gd) clamps trail fade before `sqrt` and trims excess poses immediately. This revision has had code and diff review only.
 
 ## Next task
 
+Owner playtest in Godot 4.8 with F5. Record any targeting or visibility issues before expanding combat.
+
+- [ ] Hover on spawn. Check the near-left plate locks first, the gun sweeps smoothly to the next target and the brackets stay stable during a burst.
+- [ ] Compare F1 and F2. Check the muzzle flash, tracer and hit sparks line up, numbers are legible and the last hit pops gold.
+- [ ] Jink (`Left Shift`) and fly closely over a locked plate while firing. Confirm the chin turret stays seated on the hull without detaching or whipping backward.
+- [ ] Orbit the camera without turning the aircraft. The gun should ignore the rear plate until the nose turns toward it.
+- [ ] Reverse out of range, then approach again. Check that fire stops and resumes, and dropped plates return.
+
+## Phase 1D-4 handoff
+
+Keep F3 enabled during testing. Camera preferences, visual effects and debug UI checks remain available for follow-up.
+
+**Debug display.** The lower-right strip starts with FPS and mean frame time sampled every quarter second. F4 cycles through detailed, hidden and compact views. Details show horizontal speed, altitude above arena zero, draw calls and Godot static memory. **F3 → Test FPS (10 s)** closes the menu and measures average FPS, slowest frame and peak horizontal speed during manual flight. F4 clears the result after the run. The compact UI and measurements have had code review only. Owner verification is pending.
+
+**Hybrid test controls.** H toggles the keyboard and controller guide independently of F3. The connection indicator reports gamepad detection only. The left stick and D-pad use the same Hybrid flight and reverse code as the keyboard. Right stick left/right orbits the camera. Both sticks have a 20% deadzone. New bindings use RB/R1 to climb, LB/L1 to descend, A/Cross to dodge and Y/Triangle to cycle views. The F3 menu uses the mouse. Sensitivity and return controls are under Orbit.
+
+**F3 → Flight → Apply balanced flight** restores the Hybrid movement, banking and pitch defaults together. Cruise stays at 40 m/s with 32 m/s² base acceleration, 3× braking and 10° sustained lean. **F3 → Shake** toggles both cameras' jink and impact feedback and adjusts its intensity from 0–200%. Reset shake restores enabled at 100%. Save persists the settings on this PC.
+
+Godot 4.8 at 60 Hz measured 40 m/s cruise, 10° lean and 12.92 m stopping travel. The 0.10 m jink impulse fades in about 0.17 s. Impacts above 10 m/s into a surface trigger a separate pulse capped at 0.075 m at default intensity. A wall test produced a single impulse. Isolated settings checks covered disable, save, reload and reset. Godot AI MCP confirmed the active movement and shake settings in the running main scene.
+
+Hybrid banking now eases through reversals and uses 70% of the bank response when leveling out. In a 60 Hz right turn release test, visual roll went from -18.05 degrees to -0.84 degrees in 0.6 s and -0.05 degrees in 1 s. The body and CameraTarget stayed upright. Both presets now have continuous rotor vibration that softens at speed. At 1280x720 the projected target moved about 1.04 px peak to peak vertically at hover in both presets and 0 px with **F3 / Shake / Rotor vibration** at 0%. Godot AI MCP confirmed the live slider at 100%.
+
+Hybrid control VFX prototype. The existing half-second jink now eases into and out of the roll. Two tapered wingtip trails follow the roll and appear more faintly in fast banks. Godot 4.8 at 60 Hz showed zero strips in straight flight and at a 3.7 degree bank, two at 9.8 degrees in the same turn, and zero after recovery. A rendered jink capture showed both arcs. The body and CameraTarget stayed upright in the sampled roll.
+
+Rotor wash and contact sparks use world-space CPU particles in FlightEffects. The textured prototype uses smoke, light and flare sprites from [Kenney Particle Pack](https://github.com/Calinou/kenney-particle-pack/tree/ab7086639ee73be31abd87feb21bf1402d4e8144) under CC0 in assets/textures/kenney_particles. A project shader aligns glowing streaks to velocity. Desktop GL captures showed textured dust and a single burst on impact. Web appearance is untested. Dust fades out by 12 m above the surface detected by GroundDetection, including flat roofs. Godot 4.8 GL Compatibility rendered dust at 4 m and stopped emission at 14.9 m. A 30.4 m/s test wall hit produced one visible spark burst directed away from the contact, with no repeat while pushing.
+
+Camera feedback now uses 30% of the previous hover vibration and half the previous pulse amplitudes. **F3 / Shake / Smooth sway** adds slow drift without changing movement yaw or tilting the horizon. Default and reset are 0%. At 50% with vibration isolated out, the target traveled 8.67 px horizontally peak to peak at 720p with zero camera roll. The master toggle stopped drift and an isolated save and reload restored 50%.
+
+Hybrid reverse flight now keeps the nose facing forward while backing up, braking and switching back to forward thrust. At 60 Hz, simulated keyboard and controller reverse actions moved the helicopter 32-33 m backward in 80 ticks with no heading flip. Both stopped on release and transitioned to forward flight with Stay behind on and off.
+
+Hybrid idle hover moves only VisualRoot. Inspector controls under Hybrid Tilt and Bob / Idle Hover set the defaults of ±0.28 m lift, ±0.14 m sideways sway, ±2.2° corrective bank and ±1.4° pitch. A Godot 4.8 test at 60 Hz measured those ranges through a full cycle with no movement of the body, collider, GroundDetection or CameraTarget and no wing trails. Hover weight fell below 1% after half a second of forward, reverse, climb, descent or jink input and returned above 99% after settling. A seven-second gameplay capture confirmed the visible motion.
+
+### Optional Phase 1 follow-up
+
 Playtest Hybrid Arcade in Godot 4.8 with a fresh **F5** launch. Check the active values in **F3** before comparing runs. A saved `user://flight_test.cfg` can override the project defaults. F1 selects Nuclear Strike Original, F2 selects Hybrid Dynamic, and V cycles between them.
 
-- [ ] **Flight feel.** From hover, try a short forward tap, sustained forward flight, release, reversal, and quick lateral corrections. Judge the initial nose dip, cruising lean, braking flare, and whether bank settles cleanly.
+- [ ] **Flight effects.** Use C to descend for dust and Space to climb. Check a hard wall hit for sparks and try Smooth sway at 30%. Compare Left Shift rolls and fast banks in F1 and F2. Check trail visibility against rooftops and the ground.
+- [ ] **Flight feel.** Watch the idle hover in F1 and F2, then try a short forward tap, sustained forward flight, release, reversal, and quick lateral corrections. Judge the initial nose dip, cruising lean, braking flare, and transition back into hover.
+- [ ] **Shake.** Compare Left Shift jinks and hard wall contact with shake on and off. Compare hover and cruise in both presets at 0% and 100% rotor vibration. Check gentle wall contact for unwanted pulses.
 - [ ] **Camera feel.** Compare both presets on the same route between ApartmentsWest and TowerEast. Orbit during movement and compare **Stay behind helicopter** on and off. Try the F1 position lock, return delay, and return speed. Watch the helicopter silhouette during camera recovery and a jink near a wall.
-- [ ] **Physical controller.** Check drift around center, fine movement with the left stick, right-stick orbit, and simultaneous movement and orbit. Compare sensitivity and recentering with mouse and keyboard.
+- [ ] **Debug UI.** Check all five F3 tabs, toggle H, cycle F4 and run Test FPS while flying. Check the countdown and the three final measurements.
+- [x] **Physical controller.** The owner playtested and accepted controller handling.
+- [ ] **Controls guide.** Check the connection indicator on plug and unplug. Compare the H guide with the actual bindings.
 - [ ] **Save and restart.** Save one preferred tuning set with F3, stop and relaunch, then confirm the values, camera preset, and switches return. The save belongs to this PC. Record the preferred values so they can be reviewed for project defaults.
 
-Record approval or the specific refinement needed, with the input device, preset, location, input sequence, and relevant F3 values. Update project defaults after the owner approves the values. Phase 2 remains pending until requested. See the [roadmap](ROADMAP.md).
+Record approval or the specific refinement needed, with the input device, preset, location, input sequence, and relevant F3 values. Update project defaults after the owner approves the values. See the [roadmap](ROADMAP.md).
 
 ### Phase 1D-3 implementation and checks
 
@@ -227,6 +271,8 @@ Use **Pending**, **In Progress**, **Implemented**, **Verified**, **Approved**, o
 - The previous reports include machine-local capture links. Use the recorded measurements when those files are unavailable.
 
 ## Verification
+
+**2026-12-20 · Godot AI MCP connection.** Reloaded the Godot AI add-on after its startup timed out. Godot AI flagged a mismatch in the Codex launcher. Running the add-on’s client configuration restored its expected Windows launcher and changed Codex’s status to Configured. A fresh Codex app-server discovered 47 Godot AI tools and reached the live PREJEKT HELIXX editor in Godot 4.8 stable. The already-running Codex desktop process still needs to reload its MCP configuration.
 
 **2026-12-16 · Local smoke check after pulling `d966193`.** The main scene launched without errors in Godot 4.8 stable with GL Compatibility. Both flight profiles held a 9 m altitude, reached 22 m/s at 60% simulated stick travel and 44 m/s at full travel, turned, and stopped after release. Both rotor pivots advanced, and both profiles had clear camera sightlines at the sampled ApartmentsWest and TowerEast positions. Godot AI connected to the editor. Physical controller input and owner playtest approval remain pending.
 

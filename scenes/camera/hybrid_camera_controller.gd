@@ -21,9 +21,10 @@ enum CameraPreset { NUCLEAR_STRIKE_ORIGINAL, HYBRID_DYNAMIC }
 @export var stay_behind := true
 
 @export_group("Shared Camera Shake")
-@export_range(0.0, 2.0, 0.01, "suffix:m") var shake_on_jink := 0.7
+@export_range(0.0, 2.0, 0.01, "suffix:m") var shake_on_jink := 0.1
+@export_range(0.0, 1.0, 0.01, "suffix:m") var shake_on_impact := 0.075
 ## Shake amplitude removed per second.
-@export_range(0.1, 10.0, 0.1, "suffix:m/s") var shake_decay := 2.5
+@export_range(0.1, 10.0, 0.1, "suffix:m/s") var shake_decay := 0.6
 @export_group("Shared Camera Controls")
 ## Horizontal rotation per screen pixel of captured relative mouse motion.
 @export_range(0.0001, 0.02, 0.0001, "suffix:rad/px") var mouse_sensitivity := 0.0025
@@ -71,23 +72,31 @@ var _horizontal_distance := 30.0
 var _obstruction_fraction := 1.0
 var _shake_amplitude := 0.0
 var _shake_time := 0.0
+var _shake_scale := 1.0
+var _rotor_scale := 1.0
+var _sway_scale := 0.0
+var _sway_phase := 0.0
+var _rotor_phase := 0.0
 var _restore_capture := false
 var _test_presets: Array[Preset] = []
 var _orbit_defaults: Dictionary[StringName, float] = {}
 
 @onready var _camera: Camera3D = $Camera3D
 @onready var _menu := $CameraTestMenu
+@onready var _controls := $FlightControls
 
 
 func _ready() -> void:
 	set_physics_process(false)
 	set_process_input(false)
 	if OS.is_debug_build():
+		_menu.test_requested.connect(_controls.start_test)
 		# Always scale the Inspector values, never a previous slider adjustment.
 		for property in [&"mouse_sensitivity", &"stick_turn_rate", &"return_response"]:
 			_orbit_defaults[property] = get(property)
 		_menu.setup_return_delay(orbit_hold_time)
 		_menu.orbit_changed.connect(_change_orbit_control)
+		_menu.shake_changed.connect(_set_shake_scale)
 		_menu.preset_selected.connect(_select_preset)
 		_menu.lock_changed.connect(_set_follow_lock)
 		_menu.behind_changed.connect(_set_stay_behind)
@@ -109,6 +118,7 @@ func start_tracking(
 	active_preset = default_camera_preset
 	_normal_max_speed = maxf(normal_max_speed, FOCUS_EPSILON)
 	if OS.is_debug_build():
+		_controls.bind_flight(helicopter)
 		_menu.bind_flight(helicopter)
 		_test_presets.assign([nuclear_strike_original.duplicate(), hybrid_dynamic.duplicate()])
 		var config: ConfigFile = _menu.load_settings(_test_presets)
@@ -156,6 +166,7 @@ func stop_tracking() -> void:
 		get_window().focus_exited.disconnect(_release_mouse)
 	_release_mouse()
 	_menu.hide()
+	_controls.stop()
 	$PresetIndicator.hide()
 	_yaw_rate = 0.0
 	set_physics_process(false)
@@ -172,8 +183,25 @@ func _exit_tree() -> void:
 
 ## Connect the active flight controller's successful jink signal here.
 func play_jink_shake() -> void:
-	if is_physics_processing():
-		_shake_amplitude = maxf(shake_on_jink, 0.0)
+	_start_shake(shake_on_jink)
+
+
+func play_impact_shake(normal_speed: float) -> void:
+	_start_shake(shake_on_impact * minf(normal_speed / _normal_max_speed, 1.0))
+
+
+func _set_shake_scale(value: float, rotor: float, sway: float) -> void:
+	_sway_scale = sway
+	_rotor_scale = rotor
+	_shake_scale = value
+	if is_zero_approx(value):
+		_shake_amplitude = 0.0
+
+
+func _start_shake(amplitude: float) -> void:
+	# A collision during a jink must not stack with or restart a stronger impulse.
+	if is_physics_processing() and _shake_scale > 0.0 and amplitude > _shake_amplitude:
+		_shake_amplitude = amplitude
 		_shake_time = 0.0
 
 
@@ -182,6 +210,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if OS.is_debug_build() and event.is_action_pressed(&"camera_debug_menu"):
 		_toggle_menu()
+	elif OS.is_debug_build() and event.is_action_pressed(&"flight_controls_help"):
+		_controls.toggle_guide()
+	elif OS.is_debug_build() and event.is_action_pressed(&"flight_stats"):
+		_controls.cycle_stats()
 	elif OS.is_debug_build() and event.is_action_pressed(&"camera_toggle_lock"):
 		if active_preset == CameraPreset.NUCLEAR_STRIKE_ORIGINAL:
 			_set_follow_lock(not lock_nuclear_follow)
@@ -408,6 +440,9 @@ func _physics_process(delta: float) -> void:
 	_fov_speed = lerpf(_fov_speed, speed_ratio, _response_weight(_settings.fov_response, delta))
 	_horizontal_distance = maxf(_settings.base_distance + _distance_speed * _settings.speed_distance, 1.0)
 	_camera.fov = _speed_fov(_fov_speed)
+	# Keep the rotor rhythm independent of impact and jink timers.
+	_sway_phase = fmod(_sway_phase + delta * TAU / 12.0, TAU)
+	_rotor_phase = fmod(_rotor_phase + delta * TAU, TAU)
 	_apply_pose(actual_velocity, delta)
 	_shake_amplitude = move_toward(_shake_amplitude, 0.0, maxf(shake_decay, 0.1) * delta)
 	_shake_time += delta
@@ -473,9 +508,20 @@ func _apply_pose(actual_velocity: Vector3, delta: float) -> void:
 	var framing_target := anchor.lerp(center, _obstruction_fraction)
 	var framing_height := minf(maxf(_settings.target_height_offset, 0.0), safe_eye.distance_to(anchor) * 0.25)
 	_orient_camera(safe_eye, framing_target, framing_height)
-	if _shake_amplitude > 0.0:
-		var shake := Vector3(sin(_shake_time * 97.0), sin(_shake_time * 131.0 + 1.0), 0.0)
-		var shaken_eye := safe_eye + _camera.global_basis * shake.limit_length() * _shake_amplitude
+	if _shake_scale > 0.0 and (_sway_scale > 0.0 or _rotor_scale > 0.0 or _shake_amplitude > 0.0):
+		# Scale vibration with visible height so both presets feel similar at hover.
+		var view_height_m := 2.0 * safe_eye.distance_to(anchor) * tan(deg_to_rad(_camera.fov * 0.5))
+		var rotor := Vector3(
+			0.55 * sin(4.0 * _rotor_phase),
+			0.8 * sin(6.0 * _rotor_phase) + 0.2 * sin(11.0 * _rotor_phase), 0.0
+		)
+		var vibration := rotor * view_height_m * 0.00075 * _rotor_scale * (1.0 - 0.4 * _distance_speed)
+		var pulse := Vector3(sin(_shake_time * 97.0), sin(_shake_time * 131.0 + 1.0), 0.0)
+		# Slow figure-eight drift in camera space keeps the horizon and movement yaw level.
+		var drift := Vector3(sin(2.0 * _sway_phase), 0.55 * sin(3.0 * _sway_phase), 0.0)
+		var sway := drift * view_height_m * 0.012 * _sway_scale
+		var offset_local := sway + vibration + pulse.limit_length() * _shake_amplitude
+		var shaken_eye := safe_eye + _camera.global_basis * offset_local * _shake_scale
 		_camera.global_position = _sweep_eye(space, sweep_origin, shaken_eye)
 
 

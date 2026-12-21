@@ -27,5 +27,6 @@ func _ready() -> void:
 			$Helicopter/CameraTarget, helicopter, helicopter.hybrid_max_speed, helicopter.global_rotation.y
 		)
 		helicopter.jinked.connect(hybrid_camera.play_jink_shake)
+		helicopter.hard_impact.connect(hybrid_camera.play_impact_shake)
 	else:
 		camera_rig.start_tracking($Helicopter/CameraTarget, helicopter, dynamic_strike)

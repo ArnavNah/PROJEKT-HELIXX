@@ -27,8 +27,8 @@ HELIXX is a 3D mission-driven helicopter roguelike horde shooter. The Strike gam
 
 ## Verification and handoff
 
-- Godot AI MCP is already configured. Use it for targeted editor and runtime checks where it adds evidence. Follow the [MCP workflow](docs/MCP_WORKFLOW.md) for verification and fallback. Documentation-only changes need a document and diff review.
-- Run the affected scene after gameplay changes. Reuse relevant baseline evidence and test regressions the change could cause. For run generation, try multiple starts and check that each has a viable route to the objective.
+- The owner handles playtesting and verification by default. Conserve credits by reviewing the affected code and diff briefly. Skip automated testing, runtime inspections, screenshots and recordings unless requested. If asked to launch the game, launch it for the owner without an extra test pass. Use the [Godot AI MCP workflow](docs/MCP_WORKFLOW.md) for requested editor and runtime work.
+- After gameplay changes, provide a short boxed checklist of controls, actions and expected results for the owner. Mark playtest verification pending until the owner reports back. For run generation, include checking several starts for a viable route to the objective.
 - Report a test as passed only after observing its result. Distinguish measurements, visual inspection, and owner playtest approval. Fix regressions introduced by the task. Record any blocked check and the shortest way to reproduce it manually.
 - Update the current-state handoff in [DEVELOPMENT.md](DEVELOPMENT.md) when implementation or verification changes. Update [ROADMAP.md](ROADMAP.md) when milestone scope or status changes. Edit this file for standing conventions and [GAME_DESIGN.md](GAME_DESIGN.md) for approved design decisions. Keep one home for each detail.
 - Report what changed, the relevant files and decisions, observed checks, any limitations, and the task status. Include a next checkpoint when it is directly relevant to the handoff.
