@@ -244,6 +244,47 @@ layout_mode = 2
 focus_mode = 0
 text = "Reset shake"
 
+[node name="BenchDivider" type="HSeparator" parent="Stack"]
+layout_mode = 2
+
+[node name="BenchRow" type="HBoxContainer" parent="Stack"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="Stack/BenchRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.85, 0.89, 1)
+theme_override_font_sizes/font_size = 13
+text = "Combat bench"
+
+[node name="Drones36" type="Button" parent="Stack/BenchRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "36"
+tooltip_text = "10 s combat benchmark with 36 active moving drones (baseline) after a short warm-up."
+
+[node name="Drones50" type="Button" parent="Stack/BenchRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "50"
+tooltip_text = "10 s combat benchmark with 50 active moving drones after a short warm-up."
+
+[node name="Drones100" type="Button" parent="Stack/BenchRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "100"
+tooltip_text = "10 s combat benchmark with 100 active moving drones after a short warm-up."
+
+[node name="Drones200" type="Button" parent="Stack/BenchRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "200"
+tooltip_text = "10 s combat benchmark with 200 active moving drones after a short warm-up."
+
 [node name="Actions" type="HBoxContainer" parent="Stack"]
 layout_mode = 2
 

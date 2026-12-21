@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/weapon_hardpoint.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/weapons/wing_autocannon.tres" id="2"]
+[ext_resource type="Shader" path="res://assets/materials/ordnance_flash.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="OrdnanceHalo"]
+shader = ExtResource("3")
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/rim_color = Color(1, 0.72, 0.14, 1)
+shader_parameter/progress = 0.06
+shader_parameter/spikes = 4.0
+shader_parameter/spin = 0.785
+
+[sub_resource type="QuadMesh" id="Glow"]
+material = SubResource("OrdnanceHalo")
+size = Vector2(2.4, 2.4)
+
+[sub_resource type="StandardMaterial3D" id="Hot"]
+shading_mode = 0
+albedo_color = Color(1, 1, 0.94, 1)
+
+[sub_resource type="CylinderMesh" id="Jet"]
+material = SubResource("Hot")
+top_radius = 0.0
+bottom_radius = 0.19
+height = 1.25
+radial_segments = 6
+rings = 0
+
+[node name="WingWeapon" type="Node3D"]
+process_physics_priority = 5
+script = ExtResource("1")
+settings = ExtResource("2")
+is_primary = false
+
+[node name="Pivot" type="Node3D" parent="."]
+
+[node name="Muzzle" type="Marker3D" parent="Pivot"]
+position = Vector3(0, 0, -0.88)
+
+[node name="Burst" type="Node3D" parent="Pivot/Muzzle"]
+visible = false
+
+[node name="Core" type="MeshInstance3D" parent="Pivot/Muzzle/Burst"]
+position = Vector3(0, 0, -0.62)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Jet")
+
+[node name="Glow" type="MeshInstance3D" parent="Pivot/Muzzle/Burst"]
+position = Vector3(0, 0, -0.22)
+cast_shadow = 0
+mesh = SubResource("Glow")

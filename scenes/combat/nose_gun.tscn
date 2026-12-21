@@ -2,26 +2,24 @@
 
 [ext_resource type="Script" path="res://scenes/combat/nose_gun.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/textures/kenney_particles/light_01.png" id="2"]
-[ext_resource type="Script" path="res://scenes/combat/gun_shot.gd" id="3"]
 [ext_resource type="Script" path="res://scenes/combat/gun_feedback.gd" id="4"]
-[ext_resource type="Shader" path="res://assets/materials/spark_streak.gdshader" id="5"]
+[ext_resource type="Shader" path="res://assets/materials/ordnance_flash.gdshader" id="5"]
 
 [sub_resource type="SystemFont" id="Digits"]
 font_names = PackedStringArray("Arial Black", "DejaVu Sans", "Arial")
 font_weight = 900
 
-[sub_resource type="StandardMaterial3D" id="Halo"]
-transparency = 1
-blend_mode = 1
-shading_mode = 0
-albedo_color = Color(1.8, 0.75, 0.16, 0.8)
-albedo_texture = ExtResource("2")
-billboard_mode = 1
-billboard_keep_scale = true
+[sub_resource type="ShaderMaterial" id="Halo"]
+shader = ExtResource("5")
+shader_parameter/core_color = Color(1, 1, 1, 1)
+shader_parameter/rim_color = Color(1, 0.45, 0.08, 1)
+shader_parameter/progress = 0.08
+shader_parameter/spikes = 4.0
+shader_parameter/spin = 0.0
 
 [sub_resource type="QuadMesh" id="Glow"]
 material = SubResource("Halo")
-size = Vector2(2.9, 2.9)
+size = Vector2(2.6, 2.6)
 
 [sub_resource type="StandardMaterial3D" id="Hot"]
 shading_mode = 0
@@ -39,31 +37,56 @@ height = 1.45
 radial_segments = 6
 rings = 0
 
-[sub_resource type="BoxMesh" id="Streak"]
-material = SubResource("Amber")
-size = Vector3(0.115, 0.115, 1)
+[sub_resource type="StandardMaterial3D" id="Brass"]
+shading_mode = 0
+albedo_color = Color(1, 0.84, 0.34, 1)
 
-[sub_resource type="BoxMesh" id="Head"]
-material = SubResource("Hot")
-size = Vector3(0.16, 0.16, 0.45)
+[sub_resource type="BoxMesh" id="Casing"]
+material = SubResource("Brass")
+size = Vector3(0.05, 0.05, 0.17)
 
-[sub_resource type="ShaderMaterial" id="Spark"]
-shader = ExtResource("5")
-shader_parameter/glow = ExtResource("2")
+[sub_resource type="StandardMaterial3D" id="BellyLight"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.62, 0.16, 0.38)
+albedo_texture = ExtResource("2")
+billboard_mode = 1
+billboard_keep_scale = true
 
-[sub_resource type="QuadMesh" id="Splinter"]
-material = SubResource("Spark")
-size = Vector2(0.14, 0.62)
-
-[sub_resource type="Gradient" id="Embers"]
-colors = PackedColorArray(1, 0.95, 0.45, 1, 1, 0.26, 0.04, 0)
+[sub_resource type="QuadMesh" id="BounceQuad"]
+material = SubResource("BellyLight")
+size = Vector2(3.6, 3.6)
 
 [node name="NoseGun" type="Node3D"]
 process_physics_priority = 5
 script = ExtResource("1")
+is_primary = true
+bore_offset = 0.19
 
 [node name="Pivot" type="Node3D" parent="."]
 position = Vector3(0, -0.53, 0.52)
+
+[node name="BellyBounce" type="MeshInstance3D" parent="Pivot"]
+visible = false
+position = Vector3(0, -0.35, -0.55)
+cast_shadow = 0
+mesh = SubResource("BounceQuad")
+
+[node name="BrassShells" type="CPUParticles3D" parent="Pivot"]
+position = Vector3(0.24, -0.05, -0.25)
+cast_shadow = 0
+emitting = false
+amount = 14
+lifetime = 0.65
+mesh = SubResource("Casing")
+direction = Vector3(1, -0.25, 0.2)
+spread = 24.0
+gravity = Vector3(0, -18, 0)
+initial_velocity_min = 3.2
+initial_velocity_max = 5.4
+angular_velocity_min = -420.0
+angular_velocity_max = 420.0
 
 [node name="Muzzle" type="Marker3D" parent="Pivot"]
 position = Vector3(0, 0, -1.38)
@@ -95,40 +118,6 @@ mesh = SubResource("Jet")
 
 [node name="Glow" type="MeshInstance3D" parent="Pivot/Muzzle/Burst"]
 position = Vector3(0, 0, -0.35)
-cast_shadow = 0
-mesh = SubResource("Glow")
-
-[node name="Shot" type="Node3D" parent="."]
-top_level = true
-script = ExtResource("3")
-
-[node name="Tracer" type="MeshInstance3D" parent="Shot"]
-visible = false
-cast_shadow = 0
-mesh = SubResource("Streak")
-
-[node name="Head" type="MeshInstance3D" parent="Shot/Tracer"]
-position = Vector3(0, 0, -0.275)
-cast_shadow = 0
-mesh = SubResource("Head")
-
-[node name="Sparks" type="CPUParticles3D" parent="Shot"]
-cast_shadow = 0
-emitting = false
-amount = 6
-lifetime = 0.13
-one_shot = true
-explosiveness = 1.0
-mesh = SubResource("Splinter")
-particle_flag_align_y = true
-spread = 78.0
-gravity = Vector3(0, -12, 0)
-initial_velocity_min = 5.0
-initial_velocity_max = 14.0
-color_ramp = SubResource("Embers")
-
-[node name="Glint" type="MeshInstance3D" parent="Shot"]
-visible = false
 cast_shadow = 0
 mesh = SubResource("Glow")
 

@@ -11,6 +11,7 @@ signal save_requested
 signal speed_changed(speed: float)
 signal close_requested
 signal test_requested
+signal combat_bench_requested(drone_count: int)
 
 const SETTINGS_PATH := "user://flight_test.cfg"
 const CAMERA_SECTIONS := ["nuclear_strike", "hybrid_dynamic"]
@@ -50,6 +51,13 @@ func _ready() -> void:
 		close_requested.emit()
 		test_requested.emit()
 	)
+	for entry: Array in [[$Stack/BenchRow/Drones36, 36], [$Stack/BenchRow/Drones50, 50], [$Stack/BenchRow/Drones100, 100], [$Stack/BenchRow/Drones200, 200]]:
+		var btn: Button = entry[0]
+		var count: int = entry[1]
+		btn.pressed.connect(func() -> void:
+			close_requested.emit()
+			combat_bench_requested.emit(count)
+		)
 	for page in $Stack/Pages.get_children():
 		page.pressed.connect(_show_page)
 	$Stack/PitchHeader/Reset.pressed.connect(_reset_group.bind(_pitch))
@@ -70,6 +78,7 @@ func _ready() -> void:
 	_add_slider(&"hybrid_acceleration", "Acceleration", 5, 60, 1, " m/s²", _movement)
 	_add_slider(&"stop_drag_multiplier", "Braking", 0.5, 6, 0.1, "×", _movement)
 	_add_slider(&"yaw_response", "Turn smoothing", 25, 250, 1, " ms", _movement)
+	_add_slider(&"jink_cooldown", "Jink cooldown", 0.5, 10.0, 0.1, " s", _movement)
 	_add_slider(&"acceleration_bank", "Lateral bank", 0, 30, 0.5, "°", _banking)
 	_add_slider(&"moving_bank", "Turn bank", 0, 30, 0.5, "°", _banking)
 	_add_slider(&"hybrid_roll_response", "Smoothing", 0.13, 1.0, 0.01, " s", _banking)
@@ -87,6 +96,7 @@ func _ready() -> void:
 	_add_slider(&"speed_distance", "Speed orbit", 0, 20, 0.5, " m")
 	_movement.get_node("stop_drag_multiplier").tooltip_text = "Higher values slow the helicopter faster on release."
 	_movement.get_node("yaw_response").tooltip_text = "Longer smoothing softens direction changes."
+	_movement.get_node("jink_cooldown").tooltip_text = "Seconds between jinks, including the roll."
 	_banking.get_node("hybrid_roll_response").tooltip_text = "Longer smoothing softens roll."
 	_pitch.get_node("hybrid_pitch_response").tooltip_text = "Soften the nose dip and braking flare."
 	_shake.get_node("sway").tooltip_text = "Slow drift with a level horizon in both views."

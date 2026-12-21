@@ -23,8 +23,12 @@ enum CameraPreset { NUCLEAR_STRIKE_ORIGINAL, HYBRID_DYNAMIC }
 @export_group("Shared Camera Shake")
 @export_range(0.0, 2.0, 0.01, "suffix:m") var shake_on_jink := 0.1
 @export_range(0.0, 1.0, 0.01, "suffix:m") var shake_on_impact := 0.075
+@export_range(0.0, 0.5, 0.005, "suffix:m") var shake_on_kill := 0.04
 ## Shake amplitude removed per second.
 @export_range(0.1, 10.0, 0.1, "suffix:m/s") var shake_decay := 0.6
+## Subtle transient vertical lag during sudden climbs and dives. Zero at steady hover.
+@export_range(0.0, 2.0, 0.05, "suffix:m") var max_vertical_lag := 0.85
+@export_range(2.0, 30.0, 0.5, "suffix:1/s") var vertical_lag_response := 11.0
 @export_group("Shared Camera Controls")
 ## Horizontal rotation per screen pixel of captured relative mouse motion.
 @export_range(0.0001, 0.02, 0.0001, "suffix:rad/px") var mouse_sensitivity := 0.0025
@@ -77,6 +81,7 @@ var _rotor_scale := 1.0
 var _sway_scale := 0.0
 var _sway_phase := 0.0
 var _rotor_phase := 0.0
+var _vertical_lag := 0.0
 var _restore_capture := false
 var _test_presets: Array[Preset] = []
 var _orbit_defaults: Dictionary[StringName, float] = {}
@@ -91,6 +96,7 @@ func _ready() -> void:
 	set_process_input(false)
 	if OS.is_debug_build():
 		_menu.test_requested.connect(_controls.start_test)
+		_menu.combat_bench_requested.connect(_controls.start_combat_benchmark)
 		# Always scale the Inspector values, never a previous slider adjustment.
 		for property in [&"mouse_sensitivity", &"stick_turn_rate", &"return_response"]:
 			_orbit_defaults[property] = get(property)
@@ -146,6 +152,7 @@ func start_tracking(
 	_horizontal_distance = maxf(_settings.base_distance, 1.0)
 	_obstruction_fraction = 1.0
 	_shake_amplitude = 0.0
+	_vertical_lag = 0.0
 	_sweep.configure(maxf(camera_clearance_radius, 0.1), helicopter.collision_mask, helicopter.get_rid())
 	_camera.fov = _speed_fov(0.0)
 	_camera.global_position = _smoothed_target + _orbit_offset(_yaw)
@@ -188,6 +195,10 @@ func play_jink_shake() -> void:
 
 func play_impact_shake(normal_speed: float) -> void:
 	_start_shake(shake_on_impact * minf(normal_speed / _normal_max_speed, 1.0))
+
+
+func play_kill_shake(weight: float = 1.0) -> void:
+	_start_shake(shake_on_kill * clampf(weight, 0.3, 2.0))
 
 
 func _set_shake_scale(value: float, rotor: float, sway: float) -> void:
@@ -466,6 +477,10 @@ func _apply_pose(actual_velocity: Vector3, delta: float) -> void:
 	var space := get_world_3d().direct_space_state
 	# Keep the smooth track warm for A/B switches. Lock only changes the orbit center.
 	var center := anchor.lerp(_smoothed_target, _blend) if lock_nuclear_follow else _smoothed_target
+	if delta > 0.0 and max_vertical_lag > 0.0:
+		var target_vlag := clampf(-actual_velocity.y * 0.045, -max_vertical_lag, max_vertical_lag)
+		_vertical_lag = lerpf(_vertical_lag, target_vlag, _response_weight(vertical_lag_response, delta))
+		center.y += _vertical_lag
 	if stay_behind:
 		# Keep prediction on the view centerline even during manual orbit.
 		center = anchor + (center - anchor).slide(Basis(Vector3.UP, _yaw).x)

@@ -1,9 +1,7 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dcbwpqxm3vgmv"]
 
-[ext_resource type="Texture2D" path="res://assets/textures/arena_grid.svg" id="1_grid"]
+[ext_resource type="Texture2D" uid="uid://b2ydxhdfo272c" path="res://assets/textures/arena_grid.svg" id="1_orowo"]
 
 [resource]
-albedo_texture = ExtResource("1_grid")
+albedo_texture = ExtResource("1_orowo")
 uv1_scale = Vector3(10, 10, 1)
-texture_filter = 3
-roughness = 1.0

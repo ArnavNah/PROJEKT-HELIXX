@@ -1,9 +1,12 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3]
 
-[ext_resource type="Script" path="res://resources/weapons/machine_gun.gd" id="1"]
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+id = &"nose_machine_gun"
+display_name = "20mm Chin Gun"
+mount_kind = 0
 damage = 8
 fire_rate = 12.0
 reach = 65.0
@@ -12,3 +15,14 @@ tracking_speed = 420.0
 switch_margin = 0.2
 lock_hold = 0.24
 aim_tolerance = 2.0
+cosmetic_dispersion_deg = 0.65
+min_pitch_deg = -75.0
+max_pitch_deg = 25.0
+tracer_color = Color(1, 0.56, 0.075, 1)
+tracer_hot_color = Color(1, 0.98, 0.73, 1)
+tracer_speed = 620.0
+tracer_scale = 1.0
+hot_cadence = 3
+recoil_distance = 0.11
+eject_shells = true
+flight_speed_modifier = 0.0

@@ -6,6 +6,9 @@
 [ext_resource type="Script" path="res://scenes/player/wing_trails.gd" id="4_trails"]
 [ext_resource type="PackedScene" path="res://scenes/player/flight_effects.tscn" id="5_effects"]
 [ext_resource type="PackedScene" path="res://scenes/combat/nose_gun.tscn" id="6_gun"]
+[ext_resource type="Script" path="res://scenes/player/aircraft_strobes.gd" id="7_strobes"]
+[ext_resource type="Script" path="res://scenes/combat/targeting_system.gd" id="8_targeting"]
+[ext_resource type="PackedScene" path="res://scenes/combat/wing_weapon.tscn" id="9_wing_gun"]
 
 [sub_resource type="StandardMaterial3D" id="TrailFinish"]
 transparency = 1
@@ -139,6 +142,9 @@ script = ExtResource("4_trails")
 
 [node name="HelicopterModel" parent="VisualRoot/ModelRoot" instance=ExtResource("1_model")]
 
+[node name="AircraftStrobes" type="Node3D" parent="VisualRoot"]
+script = ExtResource("7_strobes")
+
 [node name="MainRotorPivot" type="Node3D" parent="VisualRoot"]
 position = Vector3(0, 1.93, -0.42)
 
@@ -245,15 +251,28 @@ mesh = SubResource("TailTip")
 [node name="NoseMount" type="Marker3D" parent="VisualRoot/WeaponMounts"]
 position = Vector3(0, -0.57, -3.52)
 
-[node name="NoseGun" parent="VisualRoot/WeaponMounts/NoseMount" node_paths=PackedStringArray("aircraft", "gun_model") instance=ExtResource("6_gun")]
+[node name="NoseGun" parent="VisualRoot/WeaponMounts/NoseMount" node_paths=PackedStringArray("aircraft", "targeting", "gun_model") instance=ExtResource("6_gun")]
 aircraft = NodePath("../../../..")
+targeting = NodePath("../../../../TargetingSystem")
 gun_model = NodePath("../../../ModelRoot/HelicopterModel/ChinGun")
 
 [node name="LeftMount" type="Marker3D" parent="VisualRoot/WeaponMounts"]
-position = Vector3(-1.36, -0.18, -0.25)
+position = Vector3(-2.48, -0.77, 0.11)
+
+[node name="WingGunLeft" parent="VisualRoot/WeaponMounts/LeftMount" node_paths=PackedStringArray("aircraft", "targeting") instance=ExtResource("9_wing_gun")]
+aircraft = NodePath("../../../..")
+targeting = NodePath("../../../../TargetingSystem")
 
 [node name="RightMount" type="Marker3D" parent="VisualRoot/WeaponMounts"]
-position = Vector3(1.36, -0.18, -0.25)
+position = Vector3(2.48, -0.77, 0.11)
+
+[node name="WingGunRight" parent="VisualRoot/WeaponMounts/RightMount" node_paths=PackedStringArray("aircraft", "targeting") instance=ExtResource("9_wing_gun")]
+aircraft = NodePath("../../../..")
+targeting = NodePath("../../../../TargetingSystem")
+
+[node name="TargetingSystem" type="Node" parent="." node_paths=PackedStringArray("aircraft")]
+script = ExtResource("8_targeting")
+aircraft = NodePath("..")
 
 [node name="GroundDetection" type="RayCast3D" parent="."]
 position = Vector3(0, -0.55, -0.65)

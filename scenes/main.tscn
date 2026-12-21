@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" uid="uid://bnyfq4en6v3ec" path="res://scenes/player/helicopter.tscn" id="3_jyhfs"]
 [ext_resource type="PackedScene" path="res://scenes/camera/camera_rig.tscn" id="4_camera_rig"]
 [ext_resource type="PackedScene" path="res://scenes/camera/hybrid_camera_rig.tscn" id="5_hybrid_camera_rig"]
+[ext_resource type="PackedScene" path="res://scenes/combat/battle_aftermath.tscn" id="6_aftermath"]
+[ext_resource type="PackedScene" path="res://scenes/ui/tactical_hud.tscn" id="7_hud"]
+[ext_resource type="PackedScene" path="res://scenes/combat/combat_vfx.tscn" id="8_combat_vfx"]
 
 [node name="Main" type="Node" unique_id=377288843]
 script = ExtResource("1_sugp2")
@@ -23,3 +26,9 @@ far = 1500.0
 [node name="CameraRig" parent="." unique_id=2121672487 instance=ExtResource("4_camera_rig")]
 
 [node name="HybridCameraRig" parent="." instance=ExtResource("5_hybrid_camera_rig")]
+
+[node name="BattleAftermath" parent="." instance=ExtResource("6_aftermath")]
+
+[node name="CombatVfx" parent="." instance=ExtResource("8_combat_vfx")]
+
+[node name="TacticalHud" parent="." instance=ExtResource("7_hud")]

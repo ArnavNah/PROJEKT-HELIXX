@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/combat_vfx.gd" id="1"]
+
+[node name="CombatVfx" type="Node3D"]
+process_physics_priority = 6
+script = ExtResource("1")

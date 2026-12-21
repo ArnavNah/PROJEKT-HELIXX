@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 signal jinked
+signal perfect_jinked
 signal hard_impact(normal_speed: float)
 
 const WingTrails := preload("res://scenes/player/wing_trails.gd")
@@ -57,8 +58,33 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 
 @export_group("Hybrid Jink")
 @export var jink_impulse := 26.0
-@export var jink_cooldown := 0.8
+## Time between jink starts, including the roll.
+@export_range(0.5, 10.0, 0.1, "suffix:s") var jink_cooldown := 2.5:
+	set(value):
+		# Count time already spent recharging when tuning mid-flight.
+		if _cooldown > 0.0:
+			var elapsed := jink_cooldown - _cooldown
+			_cooldown = maxf(0.0, value - elapsed)
+		jink_cooldown = value
 @export_range(0.1, 2, 0.01, "suffix:s") var jink_roll_time := 0.5
+## Brief invulnerability window during the barrel roll.
+@export_range(0.05, 1.0, 0.01, "suffix:s") var jink_iframe_time := 0.35
+@export_range(0.5, 5.0, 0.1, "suffix:s") var perfect_jink_boost_time := 2.0
+@export_range(1.0, 2.5, 0.05) var perfect_jink_fire_rate_mult := 1.45
+
+@export_group("Arcade Flight Feel")
+## How strongly the nose whips ahead of velocity during sharp 60-180 degree turns.
+@export_range(0.0, 1.0, 0.05) var drift_yaw_lead := 0.55
+## Extra visual bank during lateral slip/drift around corners.
+@export_range(0.0, 0.35, 0.01, "radians_as_degrees") var drift_bank_boost := deg_to_rad(7.0)
+## Lightly favor the locked target when strafing laterally or hovering.
+@export var combat_nose_bias_enabled := true
+@export_range(0.0, 0.8, 0.05) var combat_nose_bias := 0.32
+## Brief collective pitch flare on climb start and dip on dive start.
+@export_range(0.0, 0.25, 0.005, "radians_as_degrees") var collective_pitch_kick := deg_to_rad(5.5)
+## Extra top speed when deliberately skimming low (below ground_effect_height).
+@export_range(0.0, 0.3, 0.01) var ground_effect_speed_bonus := 0.12
+@export_range(4.0, 16.0, 0.5, "suffix:m") var ground_effect_height := 8.5
 
 @export_group("Horizontal Flight")
 @export_range(0.0, 100.0, 0.5, "or_greater", "suffix:m/s") var max_speed: float = 44.0
@@ -86,7 +112,13 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 
 var manual_heading: bool = true
 var hybrid_camera: HybridCamera
+var health_ratio := 1.0
+var altitude_agl := 9.0
+var ground_effect_weight := 0.0
 var _cooldown := 0.0
+var _invulnerable_left := 0.0
+var _perfect_jink_left := 0.0
+var _perfect_jink_consumed := false
 var _roll_elapsed := 0.0
 var _roll_sign := 0.0
 var _bob_phase := 0.0
@@ -95,6 +127,8 @@ var _flight_acceleration := Vector3.ZERO
 var _turn_velocity := 0.0
 var _reversing := false
 var _tilt_velocity := Vector2.ZERO
+var _previous_vertical_velocity := 0.0
+var _collective_kick := 0.0
 
 var _visual_tilt := Vector2.ZERO
 var _local_motion := Vector2.ZERO
@@ -104,12 +138,45 @@ var _accepted_yaw_rate := 0.0
 @onready var _trails := $VisualRoot/WingTrails as WingTrails
 @onready var _effects := $FlightEffects as FlightEffects
 @onready var _ground: RayCast3D = $GroundDetection
+@onready var _targeting: TargetingSystem = get_node_or_null(^"TargetingSystem") as TargetingSystem
+@onready var _nose_gun: Node3D = get_node_or_null(^"VisualRoot/WeaponMounts/NoseMount/NoseGun")
 @onready var _visual_rest_basis: Basis = _visual_root.basis
 @onready var _visual_rest_position := _visual_root.position
 @onready var _tilt_debug: Label = $TempTiltDebug
 
 
+func is_invulnerable() -> bool:
+	return _invulnerable_left > 0.0
+
+
+func jink_ready_ratio() -> float:
+	return 1.0 - clampf(_cooldown / maxf(jink_cooldown, 0.001), 0.0, 1.0)
+
+
+func fire_rate_multiplier() -> float:
+	return maxf(perfect_jink_fire_rate_mult, 1.0) if _perfect_jink_left > 0.0 else 1.0
+
+
+func is_perfect_jink_active() -> bool:
+	return _perfect_jink_left > 0.0
+
+
+## Deferred hook for future enemy-attack close-call detection.
+## Activates at most once per active jink i-frame window and never stacks multipliers.
+func trigger_perfect_jink() -> bool:
+	if _invulnerable_left <= 0.0 or _perfect_jink_consumed or perfect_jink_boost_time <= 0.0:
+		return false
+	_perfect_jink_consumed = true
+	_perfect_jink_left = maxf(_perfect_jink_left, perfect_jink_boost_time)
+	if is_instance_valid(_effects) and _effects.has_method(&"pulse_perfect_jink"):
+		_effects.pulse_perfect_jink(_visual_root)
+	perfect_jinked.emit()
+	return true
+
+
 func _physics_process(delta: float) -> void:
+	_invulnerable_left = maxf(0.0, _invulnerable_left - delta)
+	_perfect_jink_left = maxf(0.0, _perfect_jink_left - delta)
 	if hybrid_camera != null:
 		_fly_hybrid(delta)
 		return
@@ -148,10 +215,13 @@ func _fly_hybrid(delta: float) -> void:
 	var input_basis := Basis(Vector3.UP, input_yaw)
 	var direction := input_basis * input
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var target_ge := 1.0 - smoothstep(4.5, ground_effect_height, altitude_agl) if moving else 0.0
+	ground_effect_weight = lerpf(ground_effect_weight, target_ge, 1.0 - exp(-6.0 * delta))
+	var effective_max_speed := hybrid_max_speed * (1.0 + ground_effect_speed_bonus * ground_effect_weight)
 	var thrust := hybrid_acceleration * thrust_multiplier
-	var drag := thrust / hybrid_max_speed
+	var drag := thrust / effective_max_speed
 	# Ease into opposing thrust instead of switching the gain at a right-angle turn.
-	var opposition := clampf(-direction.dot(horizontal) / hybrid_max_speed, 0.0, 1.0)
+	var opposition := clampf(-direction.dot(horizontal) / effective_max_speed, 0.0, 1.0)
 	var demand := direction * thrust * lerpf(1.0, counter_thrust, opposition)
 	var resistance := drag if moving else drag * stop_drag_multiplier
 	var requested := (demand - horizontal * resistance).limit_length(braking_limit)
@@ -167,11 +237,16 @@ func _fly_hybrid(delta: float) -> void:
 	if Input.is_action_just_pressed(&"jink") and is_zero_approx(_cooldown):
 		var dash := direction.normalized() if moving else global_basis.x
 		horizontal += dash * jink_impulse
-		_roll_sign = 1.0 if dash.dot(global_basis.x) < 0.0 else -1.0
+		var side_dot := dash.dot(global_basis.x)
+		_roll_sign = 1.0 if side_dot < -0.1 else -1.0
 		_roll_elapsed = 0.0
 		_cooldown = jink_cooldown
+		_invulnerable_left = maxf(jink_iframe_time, 0.0)
+		_perfect_jink_consumed = false
+		if _effects.has_method(&"start_jink_trail"):
+			_effects.start_jink_trail(_visual_root, jink_roll_time)
 		jinked.emit()
-	horizontal = horizontal.limit_length(hybrid_max_speed * boosted_speed_multiplier)
+	horizontal = horizontal.limit_length(effective_max_speed * boosted_speed_multiplier)
 
 	var vertical := Input.get_axis(&"descend", &"climb")
 	var response := vertical_response if vertical != 0.0 else vertical_release_response
@@ -202,18 +277,24 @@ func _fly_hybrid(delta: float) -> void:
 			_effects.spark(contact.get_position(), contact.get_normal(), impact_speed / hybrid_max_speed)
 			hard_impact.emit(impact_speed)
 
+	if _ground.is_colliding():
+		altitude_agl = maxf(0.0, global_position.y - _ground.get_collision_point().y)
+	else:
+		altitude_agl = global_position.y
 	_effects.update_dust(_ground, global_position.y)
+	if _effects.has_method(&"update_damage_and_ghosts"):
+		_effects.update_damage_and_ghosts(delta, _visual_root, health_ratio)
 	horizontal = Vector3(velocity.x, 0.0, velocity.z)
 	# Keep the nose forward until backward momentum clears, even on release or W.
 	if input.z > absf(input.x) * 0.1:
 		_reversing = true
 	elif horizontal.dot(input_basis.z) <= 0.0 or (moving and absf(input.x) > absf(input.z)):
 		_reversing = false
-	var yaw_rate := _follow_travel(horizontal, moving, input_yaw, delta)
+	var yaw_rate := _follow_travel(horizontal, direction, moving, input_yaw, delta)
 	_update_hybrid_visuals(horizontal, yaw_rate, moving, delta)
 
 
-func _follow_travel(horizontal: Vector3, moving: bool, input_yaw: float, delta: float) -> float:
+func _follow_travel(horizontal: Vector3, direction: Vector3, moving: bool, input_yaw: float, delta: float) -> float:
 	var speed := horizontal.length()
 	var yaw := global_rotation.y
 	var target := hybrid_camera.movement_yaw
@@ -222,10 +303,36 @@ func _follow_travel(horizontal: Vector3, moving: bool, input_yaw: float, delta: 
 		target = input_yaw if moving else yaw
 		rate = heading_follow_rate
 	elif speed > heading_threshold:
-		target = atan2(-horizontal.x, -horizontal.z)
+		var travel_yaw := atan2(-horizontal.x, -horizontal.z)
+		target = travel_yaw
 		rate = clampf((speed - heading_threshold) / heading_ramp, 0.0, 1.0) * heading_follow_rate
+		# Tail-whip heli drift: lead the nose into sharp turns so the craft visibly slides.
+		if moving and direction.length_squared() > 0.01 and drift_yaw_lead > 0.0:
+			var input_dir_yaw := atan2(-direction.x, -direction.z)
+			var turn_delta := angle_difference(travel_yaw, input_dir_yaw)
+			var sharpness := smoothstep(0.35, 1.4, absf(turn_delta))
+			target = wrapf(travel_yaw + turn_delta * sharpness * drift_yaw_lead, -PI, PI)
+			rate *= lerpf(1.0, 1.35, sharpness)
 	elif moving:
 		target = yaw
+	# Subtle strafe-orbit combat nose bias toward the active gun target.
+	if combat_nose_bias_enabled and not _reversing:
+		var locked_pos: Variant = null
+		if _targeting != null:
+			var pt := _targeting.get_primary_target()
+			if pt != null:
+				locked_pos = pt.global_position
+		elif is_instance_valid(_nose_gun) and _nose_gun.has_method(&"get_locked_world_position"):
+			locked_pos = _nose_gun.get_locked_world_position()
+		if locked_pos is Vector3:
+			var to_target := Vector3(locked_pos.x - global_position.x, 0.0, locked_pos.z - global_position.z)
+			if to_target.length_squared() > 9.0:
+				var target_yaw := atan2(-to_target.x, -to_target.z)
+				if absf(angle_difference(target, target_yaw)) < deg_to_rad(85.0):
+					var orbit_weight := 0.65
+					if speed > heading_threshold:
+						orbit_weight = 1.0 - absf(horizontal.normalized().dot(to_target.normalized()))
+					target = lerp_angle(target, target_yaw, combat_nose_bias * orbit_weight)
 	var error := angle_difference(yaw, target)
 	var desired_rate := clampf(error * rate, -max_turn_speed, max_turn_speed)
 	_turn_velocity = lerpf(_turn_velocity, desired_rate, 1.0 - exp(-yaw_response * delta))
@@ -253,11 +360,20 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 		# Fade the braking flare near hover so a short tap doesn't rock the nose back.
 		var flare := hybrid_braking_pitch * smoothstep(0.0, 0.35, travel)
 		pitch = lerpf(pitch, flare, -longitudinal)
+	# Collective pitch kick: brief nose-up flare on climb initiation, slight dip on dive.
+	var vertical_accel := clampf((velocity.y - _previous_vertical_velocity) / delta, -36.0, 36.0)
+	_previous_vertical_velocity = velocity.y
+	_collective_kick = lerpf(_collective_kick, vertical_accel / 36.0, 1.0 - exp(-10.0 * delta))
+	pitch += _collective_kick * collective_pitch_kick
 	# Braking after release is not a command to bank in the opposite direction.
+	var slip := 0.0
+	if horizontal.length() > 6.0:
+		slip = horizontal.normalized().dot(right) * speed_ratio
 	var roll := 0.0
 	if moving:
 		roll = -force.dot(right) * acceleration_bank
 		roll += clampf(yaw_rate / turn_rate_scale, -1.0, 1.0) * moving_bank * speed_ratio
+		roll -= slip * drift_bank_boost
 	var target := Vector2(pitch, roll).limit_length(combined_tilt_cap) * tilt_amount
 	if not flight_animation_enabled:
 		target = Vector2.ZERO
@@ -287,7 +403,8 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 	_visual_root.basis = _visual_rest_basis * ordinary * Basis(Vector3.BACK, barrel)
 	var jink := sin(PI * progress) if _roll_sign != 0.0 else 0.0
 	var bank := smoothstep(0.12, 0.32, absf(_visual_tilt.y)) * smoothstep(0.35, 0.8, speed_ratio)
-	_trails.advance(delta, _visual_root.global_transform, maxf(jink, bank * 0.55))
+	var drift := smoothstep(0.18, 0.55, absf(slip)) * smoothstep(0.4, 0.85, speed_ratio)
+	_trails.advance(delta, _visual_root.global_transform, maxf(jink, maxf(bank * 0.55, drift * 0.85)))
 	_show_debug("Hybrid Arcade", angles * (180.0 / PI), rad_to_deg(yaw_rate))
 
 

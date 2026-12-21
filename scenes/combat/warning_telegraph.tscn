@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/warning_telegraph.gd" id="1"]
+
+[node name="WarningTelegraph" type="MeshInstance3D"]
+visible = false
+script = ExtResource("1")

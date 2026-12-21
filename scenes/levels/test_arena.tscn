@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/levels/graybox_house.tscn" id="2_house"]
 [ext_resource type="PackedScene" path="res://scenes/levels/graybox_bollard.tscn" id="3_bollard"]
 [ext_resource type="PackedScene" path="res://scenes/combat/test_dummy.tscn" id="4_dummy"]
+[ext_resource type="PackedScene" path="res://scenes/combat/test_drone.tscn" id="5_drone"]
 
 [sub_resource type="Environment" id="ArenaEnvironment"]
 background_mode = 1
@@ -274,10 +275,10 @@ environment = SubResource("ArenaEnvironment")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.907571, -0.628319, 0)
-light_energy = 0.80
+light_energy = 0.86
 shadow_enabled = true
 directional_shadow_mode = 1
-directional_shadow_max_distance = 1050.0
+directional_shadow_max_distance = 240.0
 
 [node name="Terrain" type="Node3D" parent="."]
 
@@ -339,6 +340,19 @@ rotation = Vector3(0, -0.15, 0)
 [node name="Rear" parent="TestZones/OpenFlightZone/GunneryRange" instance=ExtResource("4_dummy")]
 position = Vector3(5, 1.5, 14)
 rotation = Vector3(0, -2.8, 0)
+
+[node name="PatrolDroneAlpha" parent="TestZones/OpenFlightZone/GunneryRange" instance=ExtResource("5_drone")]
+position = Vector3(-16, 10, -28)
+patrol_radius = 20.0
+angular_speed = 0.68
+start_phase = 0.0
+
+[node name="PatrolDroneBravo" parent="TestZones/OpenFlightZone/GunneryRange" instance=ExtResource("5_drone")]
+position = Vector3(18, 13, -34)
+patrol_radius = 22.0
+angular_speed = 0.58
+figure_eight = false
+start_phase = 2.4
 
 [node name="ZoneOutline" type="Node3D" parent="TestZones/OpenFlightZone"]
 
@@ -732,6 +746,19 @@ shape = SubResource("Shape_Tower_28_42_28")
 
 [node name="ApartmentsSouth" type="StaticBody3D" parent="TestZones/UrbanZone"]
 position = Vector3(0, 0, 49)
+
+[node name="UrbanDroneNorth" parent="TestZones/UrbanZone" instance=ExtResource("5_drone")]
+position = Vector3(0, 16, -24)
+patrol_radius = 26.0
+angular_speed = 0.52
+start_phase = 1.1
+
+[node name="UrbanDroneSouth" parent="TestZones/UrbanZone" instance=ExtResource("5_drone")]
+position = Vector3(-24, 14, 24)
+patrol_radius = 24.0
+angular_speed = 0.6
+figure_eight = false
+start_phase = 4.0
 
 [node name="Mesh" type="MeshInstance3D" parent="TestZones/UrbanZone/ApartmentsSouth"]
 position = Vector3(0, 14, 0)

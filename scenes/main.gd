@@ -12,6 +12,7 @@ enum FlightProfile { DYNAMIC_STRIKE, MODERN_ARCADE, HYBRID_ARCADE }
 @onready var helicopter: HelicopterController = $Helicopter
 @onready var camera_rig: CameraController = $CameraRig
 @onready var hybrid_camera: HelicopterController.HybridCamera = $HybridCameraRig
+@onready var tactical_hud: Control = $TacticalHud/Display
 
 
 func _ready() -> void:
@@ -28,5 +29,7 @@ func _ready() -> void:
 		)
 		helicopter.jinked.connect(hybrid_camera.play_jink_shake)
 		helicopter.hard_impact.connect(hybrid_camera.play_impact_shake)
+		tactical_hud.bind(helicopter, hybrid_camera, $TestArena)
 	else:
 		camera_rig.start_tracking($Helicopter/CameraTarget, helicopter, dynamic_strike)
+		tactical_hud.bind(helicopter, camera_rig, $TestArena)
