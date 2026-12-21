@@ -69,7 +69,7 @@ func _ready() -> void:
 	_aircraft_query.collision_mask = PLAYER
 	_aircraft_query.collide_with_bodies = true
 	_aircraft_query.collide_with_areas = false
-	_aircraft_query.hit_from_inside = false
+	_aircraft_query.hit_from_inside = true
 
 
 func _physics_process(delta: float) -> void:
@@ -242,7 +242,9 @@ func raycast_shot(origin: Vector3, end: Vector3, visibility: bool = false) -> Di
 	return aircraft.get_world_3d().direct_space_state.intersect_ray(_shot_query)
 
 
-func visible_target(origin: Vector3, candidate: CombatTarget, count_for_budget: bool = false) -> bool:
+func visible_target(
+	origin: Vector3, candidate: CombatTarget, count_for_budget: bool = false, muzzle_offset: float = 0.0
+) -> bool:
 	if not is_instance_valid(candidate) or not candidate.is_targetable():
 		return false
 	if count_for_budget:
@@ -250,7 +252,13 @@ func visible_target(origin: Vector3, candidate: CombatTarget, count_for_budget: 
 	var hit := raycast_shot(origin, candidate.global_position, count_for_budget)
 	if hit.get("collider") != candidate:
 		return false
-	return not shot_blocked_by_aircraft(origin, hit.position, count_for_budget)
+	var check_origin := origin
+	if muzzle_offset > 0.001:
+		var span: Vector3 = hit.position - origin
+		var dist := span.length()
+		if dist > 0.05:
+			check_origin = origin + (span / dist) * minf(muzzle_offset, dist * 0.5)
+	return not shot_blocked_by_aircraft(check_origin, hit.position, count_for_budget)
 
 
 func target_cost(
@@ -292,7 +300,8 @@ func select_target(
 	current_target: CombatTarget,
 	hold_remaining: float,
 	switch_margin: float,
-	prefer_split: bool = true
+	prefer_split: bool = true,
+	muzzle_offset: float = 0.0
 ) -> CombatTarget:
 	var t0 := Time.get_ticks_usec()
 	if aircraft == null or mount_blocked(mount_world_pos):
@@ -316,7 +325,7 @@ func select_target(
 		)
 		if cur_cost < INF:
 			checks_used += 1
-			if visible_target(mount_world_pos, current_target, true):
+			if visible_target(mount_world_pos, current_target, true, muzzle_offset):
 				blocked_map.erase(current_target.get_instance_id())
 				if hold_remaining > 0.0 or checks_used >= budget:
 					set_claim(hardpoint_id, current_target)
@@ -377,7 +386,7 @@ func select_target(
 			if blocked_map.has(sc.target_id) and float(blocked_map[sc.target_id]) > _elapsed_s:
 				continue
 			checks_used += 1
-			if visible_target(mount_world_pos, sc.target, true):
+			if visible_target(mount_world_pos, sc.target, true, muzzle_offset):
 				best = sc.target
 				best_cost = sc.cost
 				found_new = true
@@ -395,7 +404,7 @@ func select_target(
 				if not blocked_map.has(sc.target_id):
 					continue
 				checks_used += 1
-				if visible_target(mount_world_pos, sc.target, true):
+				if visible_target(mount_world_pos, sc.target, true, muzzle_offset):
 					blocked_map.erase(sc.target_id)
 					best = sc.target
 					best_cost = sc.cost

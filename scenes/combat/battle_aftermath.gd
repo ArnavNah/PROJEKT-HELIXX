@@ -7,6 +7,9 @@ const SHOCKWAVE_SHADER := preload("res://assets/materials/shockwave_ring.gdshade
 const DEBRIS_POOL_SIZE := 6
 const SCORCH_POOL_SIZE := 24
 const SCORCH_LIFETIME := 14.0
+const WORLD_MASK := 1
+
+@export_range(2.0, 25.0, 0.5, "suffix:m") var max_scorch_drop_m := 9.0
 
 class ScorchSlot:
 	var mesh: MeshInstance3D
@@ -35,10 +38,15 @@ var _peak_blasts := 0
 var _blast_exhaustions := 0
 var _peak_scorches := 0
 var _scorch_exhaustions := 0
+var _scorch_query := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
 	add_to_group(&"battle_aftermath")
+	_scorch_query.collision_mask = WORLD_MASK
+	_scorch_query.collide_with_bodies = true
+	_scorch_query.collide_with_areas = false
+	_scorch_query.hit_from_inside = false
 	_build_pools()
 
 
@@ -277,24 +285,36 @@ func spawn_destruction(world_pos: Vector3, ground_y: float = 0.0, blast_scale: f
 	blast.star.reset_physics_interpolation()
 	blast.star.show()
 
+	var surface_hit := _find_scorch_surface(world_pos)
+	var ring_y := world_pos.y
+	if not surface_hit.is_empty():
+		ring_y = maxf(surface_hit.position.y + 0.18, world_pos.y)
+	elif ground_y > -1000.0 and absf(world_pos.y - ground_y) <= max_scorch_drop_m:
+		ring_y = maxf(ground_y + 0.18, world_pos.y)
+
 	blast.ring_mat.set_shader_parameter(&"progress", 0.0)
-	blast.ring.global_position = Vector3(world_pos.x, maxf(ground_y + 0.18, world_pos.y), world_pos.z)
+	blast.ring.global_position = Vector3(world_pos.x, ring_y, world_pos.z)
 	blast.ring.rotation = Vector3(0.0, randf_range(0.0, TAU), 0.0)
 	blast.ring.scale = Vector3.ONE * blast_scale
 	blast.ring.reset_physics_interpolation()
 	blast.ring.show()
 
-	var slot := _scorch_pool[_scorch_cursor]
-	_scorch_cursor = (_scorch_cursor + 1) % SCORCH_POOL_SIZE
-	if slot.mesh.visible:
-		_scorch_exhaustions += 1
-	slot.age = 0.0
-	slot.mat.albedo_color = Color(0.06, 0.065, 0.07, 0.78)
-	slot.mesh.global_position = Vector3(world_pos.x, ground_y + 0.065, world_pos.z)
-	slot.mesh.rotation = Vector3(0.0, randf_range(0.0, TAU), 0.0)
-	slot.mesh.scale = Vector3.ONE * (blast_scale * randf_range(0.85, 1.2))
-	slot.mesh.reset_physics_interpolation()
-	slot.mesh.show()
+	# Place ground/rooftop scorch only when a real upward-facing world surface sits directly beneath.
+	# High-altitude airborne kills skip ground scorches while preserving full explosion, debris & smoke.
+	if not surface_hit.is_empty():
+		var hit_pos: Vector3 = surface_hit.position
+		var hit_normal: Vector3 = surface_hit.normal
+		var slot := _scorch_pool[_scorch_cursor]
+		_scorch_cursor = (_scorch_cursor + 1) % SCORCH_POOL_SIZE
+		if slot.mesh.visible:
+			_scorch_exhaustions += 1
+		slot.age = 0.0
+		slot.mat.albedo_color = Color(0.06, 0.065, 0.07, 0.78)
+		slot.mesh.global_position = hit_pos + hit_normal * 0.065
+		slot.mesh.global_basis = _align_up(hit_normal).rotated(hit_normal, randf_range(0.0, TAU))
+		slot.mesh.scale = Vector3.ONE * (blast_scale * randf_range(0.85, 1.2))
+		slot.mesh.reset_physics_interpolation()
+		slot.mesh.show()
 
 	var active_blasts := 0
 	for b in _blast_pool:
@@ -306,6 +326,30 @@ func spawn_destruction(world_pos: Vector3, ground_y: float = 0.0, blast_scale: f
 		if sc.mesh.visible:
 			active_scorches += 1
 	_peak_scorches = maxi(_peak_scorches, active_scorches)
+
+
+func _find_scorch_surface(world_pos: Vector3) -> Dictionary:
+	var world := get_world_3d()
+	if world == null or world.direct_space_state == null:
+		return {}
+	_scorch_query.from = world_pos + Vector3.UP * 0.5
+	_scorch_query.to = world_pos + Vector3.DOWN * max_scorch_drop_m
+	var hit := world.direct_space_state.intersect_ray(_scorch_query)
+	if hit.is_empty():
+		return {}
+	if (hit.normal as Vector3).y < 0.7:
+		return {}
+	return hit
+
+
+func _align_up(normal: Vector3) -> Basis:
+	var up := normal.normalized()
+	if up.y > 0.999:
+		return Basis.IDENTITY
+	var ref := Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT
+	var right := ref.cross(up).normalized()
+	var back := right.cross(up).normalized()
+	return Basis(right, up, back)
 
 
 func _process(delta: float) -> void:

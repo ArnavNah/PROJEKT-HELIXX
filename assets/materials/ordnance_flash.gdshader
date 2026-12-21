@@ -41,9 +41,12 @@ void fragment() {
 	if (alpha < 0.05) {
 		discard;
 	}
-	vec3 col = mix(rim_color.rgb, core_color.rgb, core_mask);
-	// Early frame white-hot overflash for snappy impact readability.
-	col = mix(col, core_color.rgb, (1.0 - smoothstep(0.0, 0.28, progress)) * 0.65);
+	float edge_ratio = clamp(r / max(outer_edge, 0.001), 0.0, 1.0);
+	vec3 deep_tip = rim_color.rgb * vec3(0.95, 0.42, 0.22);
+	vec3 outer_col = mix(rim_color.rgb, deep_tip, smoothstep(0.56, 0.96, edge_ratio));
+	vec3 col = mix(outer_col, core_color.rgb, core_mask);
+	// Early frame white-hot overflash for snappy impact and muzzle readability against gray terrain.
+	col = mix(col, core_color.rgb, (1.0 - smoothstep(0.0, 0.26, progress)) * 0.68);
 	ALBEDO = col;
 	ALPHA = alpha;
 }

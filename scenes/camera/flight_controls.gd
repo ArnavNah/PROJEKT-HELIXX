@@ -20,7 +20,7 @@ var _bench_drone_count := 36
 var _phase_start := 0
 var _test_frames := 0
 var _last_frame := 0
-var _worst_us := 0
+var _frame_times_us := PackedInt64Array()
 var _peak_speed := 0.0
 var _peak_draws := 0
 var _bench_root: Node3D
@@ -30,10 +30,21 @@ var _suspended_targets: Array[Dictionary] = []
 @onready var _live: Label = $Strip/Body/Row/Live
 @onready var _details: Label = $Strip/Body/Details
 @onready var _result: Label = $Strip/Body/Result
+var _spawn_shape_query := PhysicsShapeQueryParameters3D.new()
+var _spawn_ray_query := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
 	set_process(false)
+	var probe := SphereShape3D.new()
+	probe.radius = 1.6
+	_spawn_shape_query.shape = probe
+	_spawn_shape_query.collision_mask = 1
+	_spawn_shape_query.collide_with_bodies = true
+	_spawn_shape_query.collide_with_areas = false
+	_spawn_ray_query.collision_mask = 1
+	_spawn_ray_query.collide_with_bodies = true
+	_spawn_ray_query.collide_with_areas = false
 	if OS.is_debug_build():
 		Input.joy_connection_changed.connect(_refresh_pad.unbind(2))
 
@@ -119,7 +130,9 @@ func start_combat_benchmark(drone_count: int = 36) -> void:
 
 func _reset_measurement_accumulators() -> void:
 	_test_frames = 0
-	_worst_us = 0
+	# Reserve once per session. Only the populated prefix belongs to this measurement.
+	if _frame_times_us.is_empty():
+		_frame_times_us.resize(4096)
 	_peak_speed = 0.0
 	_peak_draws = 0
 	if _targeting != null:
@@ -177,9 +190,12 @@ func _release_hardpoint_locks() -> void:
 	if _targeting != null:
 		_targeting.clear_all_claims()
 	if is_instance_valid(_body):
-		for child in _body.find_children("*", "WeaponHardpoint", true, false):
-			if child.has_method(&"release_target"):
-				child.release_target()
+		for child in _body.find_children("*", "Node3D", true, false):
+			if child is WeaponHardpoint:
+				(child as WeaponHardpoint).release_target()
+	var fb := get_tree().get_first_node_in_group(&"combat_feedback")
+	if fb != null and fb.has_method(&"clear_locks"):
+		fb.clear_locks()
 
 
 func _spawn_bench_drones(count: int) -> void:
@@ -192,6 +208,7 @@ func _spawn_bench_drones(count: int) -> void:
 	var origin := _body.global_position
 	var fwd := -_body.global_basis.z
 	var right := _body.global_basis.x
+	var space := _body.get_world_3d().direct_space_state
 	var ring_count := 4 if count >= 100 else 3
 	for i in count:
 		var drone := DRONE_SCENE.instantiate()
@@ -199,22 +216,127 @@ func _spawn_bench_drones(count: int) -> void:
 		var ring_slot := i / ring_count
 		var slots_in_ring := maxi(1, ceili(float(count) / float(ring_count)))
 		var frac := float(ring_slot) / float(maxi(slots_in_ring - 1, 1)) if slots_in_ring > 1 else 0.5
-		# Spread drones across the forward combat hemisphere within weapon reach.
-		var angle := lerpf(-1.45, 1.45, frac)
-		var dist := 19.0 + float(ring) * (34.0 / float(ring_count))
-		var pos := origin + (fwd * cos(angle) + right * sin(angle)) * dist
-		pos.y = clampf(6.0 + float(ring) * 3.8 + float(i % 2) * 2.2, 5.0, 24.0)
-		drone.position = pos
-		drone.set(&"patrol_radius", 5.0 + float(ring) * 2.5)
+		# Spread drones deterministically across the forward engagement hemisphere within reach & pitch limits.
+		var base_angle := lerpf(-1.42, 1.42, frac)
+		var base_dist := 20.0 + float(ring) * (32.0 / float(ring_count))
+		var fig_eight := (i % 2) == 0
+		var phase := float(i) * 0.53
+		var base_patrol := 5.0 + float(ring) * 2.2
+		var bob := 1.6
+		var band_offset := (float(ring) - float(ring_count - 1) * 0.5) * 3.0 + (1.4 if (i % 2) == 0 else -1.4)
+		var placement := _find_valid_drone_placement(
+			space, origin, fwd, right, base_angle, base_dist, band_offset, base_patrol, bob, fig_eight, phase
+		)
+		drone.position = placement["anchor"]
+		drone.set(&"patrol_radius", placement["patrol_radius"])
 		drone.set(&"angular_speed", 0.85 + float(ring) * 0.2)
-		drone.set(&"figure_eight", (i % 2) == 0)
-		drone.set(&"start_phase", float(i) * 0.53)
+		drone.set(&"figure_eight", fig_eight)
+		drone.set(&"bob_height", bob)
+		drone.set(&"start_phase", phase)
 		drone.set(&"max_health", 72)
 		drone.set(&"benchmark_mode", true)
 		_bench_root.add_child(drone)
 		_bench_hurtboxes.append(drone.get_node(^"Hurtbox") as CombatTarget)
 	if _targeting != null:
 		_targeting.refresh_candidates()
+
+
+func _find_valid_drone_placement(
+	space: PhysicsDirectSpaceState3D,
+	origin: Vector3,
+	fwd: Vector3,
+	right: Vector3,
+	base_angle: float,
+	base_dist: float,
+	band_offset: float,
+	base_patrol: float,
+	bob: float,
+	figure_eight: bool,
+	start_phase: float
+) -> Dictionary:
+	# Deterministic bounded search: nominal slot, mild lateral/distance shifts, altitude lifts, then tighter patrol.
+	const ATTEMPTS := [
+		Vector4(0.0, 0.0, 0.0, 1.0),
+		Vector4(0.18, 4.0, 3.0, 1.0),
+		Vector4(-0.18, 4.0, 3.0, 1.0),
+		Vector4(0.0, -5.0, 6.0, 0.75),
+		Vector4(0.32, 8.0, 8.0, 0.75),
+		Vector4(-0.32, 8.0, 8.0, 0.75),
+		Vector4(0.0, 0.0, 12.0, 0.45),
+	]
+	const ARENA_LIMIT := 468.0
+	const MIN_PITCH_TAN := -1.428148 # tan(-55 deg), comfortably inside -70/-75 deg weapon pitch limits.
+	const MAX_PITCH_TAN := 0.324920  # tan(+18 deg), comfortably inside +25 deg weapon pitch limits.
+
+	var fallback_anchor := origin + fwd * 24.0
+	fallback_anchor.y = clampf(origin.y, 6.0, 68.0)
+
+	for attempt: Vector4 in ATTEMPTS:
+		var ang := clampf(base_angle + attempt.x, -1.5, 1.5)
+		var dist := clampf(base_dist + attempt.y, 16.0, 56.0)
+		var patrol := base_patrol * attempt.w
+		var dir := fwd * cos(ang) + right * sin(ang)
+		var anchor := origin + dir * dist
+		anchor.x = clampf(anchor.x, -ARENA_LIMIT, ARENA_LIMIT)
+		anchor.z = clampf(anchor.z, -ARENA_LIMIT, ARENA_LIMIT)
+		var horiz_dist := Vector2(anchor.x - origin.x, anchor.z - origin.z).length()
+		var min_y := maxf(4.5 + bob, origin.y + horiz_dist * MIN_PITCH_TAN)
+		var max_y := minf(70.0 - bob, origin.y + horiz_dist * MAX_PITCH_TAN)
+		if min_y > max_y:
+			min_y = max_y
+		anchor.y = clampf(origin.y + band_offset + attempt.z, min_y, max_y)
+		if _is_drone_orbit_clear(space, origin, anchor, patrol, bob, figure_eight, start_phase):
+			return {"anchor": anchor, "patrol_radius": patrol}
+
+	# Final deterministic roof-cleared fallback so the requested drone population is always preserved.
+	var fallback_dir := fwd * cos(base_angle) + right * sin(base_angle)
+	fallback_anchor = origin + fallback_dir * clampf(base_dist, 18.0, 52.0)
+	fallback_anchor.x = clampf(fallback_anchor.x, -ARENA_LIMIT, ARENA_LIMIT)
+	fallback_anchor.z = clampf(fallback_anchor.z, -ARENA_LIMIT, ARENA_LIMIT)
+	_spawn_ray_query.from = Vector3(fallback_anchor.x, 90.0, fallback_anchor.z)
+	_spawn_ray_query.to = Vector3(fallback_anchor.x, -2.0, fallback_anchor.z)
+	var roof := space.intersect_ray(_spawn_ray_query)
+	var surface_y: float = roof.position.y if not roof.is_empty() else 0.0
+	fallback_anchor.y = clampf(maxf(surface_y + 4.5 + bob, origin.y), 5.0 + bob, 72.0 - bob)
+	var safe_patrol := 2.5 if _is_drone_orbit_clear(space, origin, fallback_anchor, 2.5, bob, figure_eight, start_phase) else 0.0
+	return {"anchor": fallback_anchor, "patrol_radius": safe_patrol}
+
+
+func _is_drone_orbit_clear(
+	space: PhysicsDirectSpaceState3D,
+	heli_origin: Vector3,
+	anchor: Vector3,
+	patrol_radius: float,
+	bob: float,
+	figure_eight: bool,
+	start_phase: float
+) -> bool:
+	const MIN_HELI_DIST_SQ := 100.0 # Keep at least 10 m clear of the helicopter at spawn.
+	if not _is_point_clear(space, heli_origin, anchor, MIN_HELI_DIST_SQ):
+		return false
+	if patrol_radius <= 0.01:
+		return true
+	# Sample 6 points around the full patrol period (TAU * 2.0 in test_drone.gd) including start_phase.
+	for step in 6:
+		var p := fmod(start_phase + (TAU * 2.0) * (float(step) / 6.0), TAU * 2.0)
+		var x := cos(p) * patrol_radius
+		var z := sin(p * (2.0 if figure_eight else 1.0)) * patrol_radius * (0.62 if figure_eight else 1.0)
+		var y := sin(p * 1.5) * bob
+		var sample := anchor + Vector3(x, y, z)
+		if not _is_point_clear(space, heli_origin, sample, MIN_HELI_DIST_SQ):
+			return false
+	return true
+
+
+func _is_point_clear(
+	space: PhysicsDirectSpaceState3D, heli_origin: Vector3, point: Vector3, min_heli_dist_sq: float
+) -> bool:
+	if point.y < 3.2 or absf(point.x) > 480.0 or absf(point.z) > 480.0:
+		return false
+	if point.distance_squared_to(heli_origin) < min_heli_dist_sq:
+		return false
+	_spawn_shape_query.transform = Transform3D(Basis.IDENTITY, point)
+	return space.intersect_shape(_spawn_shape_query, 1).is_empty()
 
 
 func _active_drone_count() -> int:
@@ -232,6 +354,8 @@ func _candidate_count() -> int:
 
 
 func _end_combat_isolation() -> void:
+	# Release all weapon locks and feedback references BEFORE detaching benchmark drones from the tree.
+	_release_hardpoint_locks()
 	_bench_hurtboxes.clear()
 	if is_instance_valid(_bench_root):
 		if _bench_root.get_parent() != null:
@@ -288,22 +412,21 @@ func _horizontal_speed() -> float:
 
 
 func _record_frame(now: int, refresh: bool) -> void:
+	if _test_frames == _frame_times_us.size():
+		_frame_times_us.resize(_test_frames * 2)
+	_frame_times_us[_test_frames] = now - _last_frame
 	_test_frames += 1
-	_worst_us = maxi(_worst_us, now - _last_frame)
 	_last_frame = now
 	_peak_speed = maxf(_peak_speed, _horizontal_speed())
 	_peak_draws = maxi(_peak_draws, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 	var duration := now - _phase_start
 	if duration >= TEST_US:
-		var duration_s := float(duration) / 1000000.0
-		var avg_fps := float(_test_frames) / duration_s
-		var worst_ms := float(_worst_us) / 1000.0
+		var pacing := _pacing_summary(duration)
 		if _combat_bench:
-			_finish_combat_benchmark(avg_fps, worst_ms, duration_s)
+			_finish_combat_benchmark(pacing, duration / 1000000.0)
 		else:
-			_result.text = "Avg %.1f FPS   Worst %.1f ms\nPeak speed %.1f m/s" % [
-				avg_fps, worst_ms, _peak_speed
-			]
+			_result.text = pacing + "\nPeak speed %.1f m/s" % _peak_speed
+			print("[FlightTest] ", _result.text.replace("\n", " | "))
 		_bench_state = BenchState.IDLE
 		_combat_bench = false
 	elif refresh:
@@ -316,12 +439,35 @@ func _record_frame(now: int, refresh: bool) -> void:
 			_result.text = "Flight test   %d s" % secs
 
 
-func _finish_combat_benchmark(avg_fps: float, worst_ms: float, duration_s: float) -> void:
+func _pacing_summary(duration_us: int) -> String:
+	if _test_frames <= 0 or _frame_times_us.is_empty():
+		return "Avg 0.0 FPS   1% low 0.0 FPS\nAvg 0.00 ms   P99 0.00 ms   Worst 0.00 ms"
+	# Sort once, after the timed interval. P99 is the nearest-rank frame duration.
+	var count := mini(_test_frames, _frame_times_us.size())
+	var samples := _frame_times_us.slice(0, count)
+	samples.sort()
+	var p99_idx := clampi(ceili(count * 0.99) - 1, 0, count - 1)
+	var p99_us := samples[p99_idx]
+	var slow_count := clampi(ceili(count * 0.01), 1, count)
+	var slow_us := 0
+	for i in range(count - slow_count, count):
+		slow_us += maxi(samples[i], 0)
+	# Convert the mean duration of the slowest 1% to FPS, independently of P99.
+	var low_fps := (1000000.0 * slow_count / float(slow_us)) if slow_us > 0 else 0.0
+	var avg_us := float(maxi(duration_us, 0)) / float(count)
+	var avg_fps := (1000000.0 / avg_us) if avg_us > 0.0 else 0.0
+	return "Avg %.1f FPS   1%% low %.1f FPS\nAvg %.2f ms   P99 %.2f ms   Worst %.2f ms" % [
+		avg_fps, low_fps, avg_us / 1000.0, p99_us / 1000.0, samples[count - 1] / 1000.0
+	]
+
+
+func _finish_combat_benchmark(pacing: String, duration_s: float) -> void:
+	var safe_duration_s := maxf(duration_s, 0.001)
 	var shots := _targeting.shots_fired if _targeting != null else 0
 	var kills := _targeting.kills if _targeting != null else 0
 	var scan_ms := _targeting.average_scan_ms() if _targeting != null else 0.0
-	var checks_per_s := float(_targeting.visibility_checks) / duration_s if _targeting != null else 0.0
-	var rays_per_s := float(_targeting.visibility_raycasts) / duration_s if _targeting != null else 0.0
+	var checks_per_s := float(_targeting.visibility_checks) / safe_duration_s if _targeting != null else 0.0
+	var rays_per_s := float(_targeting.visibility_raycasts) / safe_duration_s if _targeting != null else 0.0
 
 	var pool_line := "VFX n/a"
 	var vfx := get_tree().get_first_node_in_group(&"combat_vfx")
@@ -346,14 +492,14 @@ func _finish_combat_benchmark(avg_fps: float, worst_ms: float, duration_s: float
 
 	# Snapshot the isolated population and the last scan before restoring practice targets.
 	_result.text = (
-		"Combat bench   Selected drones %d\n"
+		"Combat bench   Selected drones %d   Peak draws %d\n"
 		+ "Active drones %d   Target candidates %d\n"
-		+ "Avg %.1f FPS   Worst %.1f ms   Peak draws %d\n"
+		+ "%s\n"
 		+ "Shots fired %d   Confirmed kills %d   Avg scan %.3f ms\n"
 		+ "Visibility checks/s %.1f   Visibility rays/s %.1f\n%s"
 	) % [
-		_bench_drone_count, _active_drone_count(), _candidate_count(),
-		avg_fps, worst_ms, _peak_draws, shots, kills, scan_ms, checks_per_s, rays_per_s, pool_line
+		_bench_drone_count, _peak_draws, _active_drone_count(), _candidate_count(),
+		pacing, shots, kills, scan_ms, checks_per_s, rays_per_s, pool_line
 	]
 	print("[CombatBench] ", _result.text.replace("\n", " | "))
 	_end_combat_isolation()

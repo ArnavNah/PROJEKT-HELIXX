@@ -4,6 +4,7 @@ extends Node3D
 signal target_destroyed(victim: CombatTarget, point: Vector3)
 
 const SCAN_PERIOD := 0.075
+const LOCK_EXIT_HYSTERESIS := 1.45
 
 @export var settings: WeaponData = preload("res://resources/weapons/standard_machine_gun.tres")
 @export var aircraft: CharacterBody3D
@@ -22,15 +23,17 @@ var _cooldown := 0.0
 var _angles := Vector2.ZERO
 var _recoil := 0.0
 var _shot_counter := 0
-var _flash_age := 1.0
-var _flash_size := 1.0
 var _shell_emit_left := 0.0
+var _target_clear := false
+var _aligned_lock := false
+var _last_local_yaw := 0.0
 
 @onready var _pivot: Node3D = $Pivot
 @onready var _muzzle: Marker3D = $Pivot/Muzzle
 @onready var _muzzle_rest := _muzzle.position
+@onready var _barrel: Node3D = get_node_or_null(^"Pivot/BarrelGroup")
+@onready var _barrel_rest := _barrel.position if _barrel != null else Vector3.ZERO
 @onready var _flash: Node3D = get_node_or_null(^"Pivot/Muzzle/Burst")
-@onready var _bounce: MeshInstance3D = get_node_or_null(^"Pivot/BellyBounce")
 @onready var _shells: CPUParticles3D = get_node_or_null(^"Pivot/BrassShells")
 
 
@@ -70,9 +73,11 @@ func get_locked_world_position() -> Variant:
 func release_target() -> void:
 	if _target != null:
 		_target = null
+		_target_clear = false
+		_aligned_lock = false
 		if targeting != null:
 			targeting.set_claim(get_instance_id(), null)
-		_notify_feedback(PI, 0.0)
+		_notify_feedback(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -91,6 +96,8 @@ func _physics_process(delta: float) -> void:
 	var target_lost := false
 	if _target != null and (not is_instance_valid(_target) or not _target.is_targetable()):
 		_target = null
+		_target_clear = false
+		_aligned_lock = false
 		targeting.set_claim(get_instance_id(), null)
 		target_lost = true
 
@@ -109,22 +116,42 @@ func _physics_process(delta: float) -> void:
 			_target,
 			_hold,
 			settings.switch_margin,
-			not is_primary
+			not is_primary,
+			absf(_muzzle_rest.z)
 		)
 		if next_target != _target:
 			_target = next_target
 			_hold = settings.lock_hold
+			_aligned_lock = false
+		# select_target() only returns targets verified visible from the mount.
+		_target_clear = _target != null
 		_scan_in = SCAN_PERIOD
 
 	var error := _track(delta, arc, mods.effective_tracking(settings))
 	var tolerance := deg_to_rad(settings.aim_tolerance)
-	if is_instance_valid(_target) and _target.is_targetable() and error <= tolerance and _cooldown <= 0.00001:
+	_sync_barrel_and_muzzle()
+
+	var valid_target := is_instance_valid(_target) and _target.is_targetable()
+	if not valid_target:
+		_aligned_lock = false
+		_target_clear = false
+	else:
+		# Hysteresis prevents green/amber lock flickering on fast crossing drones.
+		var threshold := tolerance * LOCK_EXIT_HYSTERESIS if _aligned_lock else tolerance
+		_aligned_lock = error <= threshold
+
+	if valid_target and _aligned_lock and _cooldown <= 0.00001:
 		_try_fire(mods, reach)
 
+	_notify_feedback(valid_target and _aligned_lock and _target_clear)
+
+
+func _sync_barrel_and_muzzle() -> void:
 	if gun_model != null:
 		gun_model.global_transform = _pivot.global_transform.translated_local(Vector3(0.0, bore_offset, _recoil))
+	if _barrel != null:
+		_barrel.position = _barrel_rest + Vector3.BACK * _recoil
 	_muzzle.position = _muzzle_rest + Vector3.BACK * _recoil
-	_notify_feedback(error, tolerance)
 
 
 func _advance_local_vfx(delta: float) -> void:
@@ -132,21 +159,16 @@ func _advance_local_vfx(delta: float) -> void:
 		_shell_emit_left = maxf(0.0, _shell_emit_left - delta)
 		if _shell_emit_left <= 0.0 and _shells != null:
 			_shells.emitting = false
-	if _flash != null and _flash.visible:
-		_flash_age += delta
-		var flash_weight := 1.0 - smoothstep(0.0, 0.045, _flash_age)
-		_flash.scale = Vector3.ONE * maxf(0.01, flash_weight * _flash_size)
-		_flash.visible = flash_weight > 0.0
-		if _bounce != null:
-			_bounce.scale = Vector3.ONE * maxf(0.01, flash_weight * _flash_size * 1.15)
-			_bounce.visible = flash_weight > 0.0
+	if _flash != null and _flash.has_method(&"advance"):
+		_flash.advance(delta)
 
 
 func _track(delta: float, arc_deg: float, track_deg_s: float) -> float:
 	var has_target := is_instance_valid(_target) and _target.is_targetable()
+	var aim_origin := _pivot.global_position
 	var goal := aircraft.global_basis.inverse() * (-global_basis.z)
 	if has_target:
-		goal = aircraft.global_basis.inverse() * (_target.global_position - _pivot.global_position)
+		goal = aircraft.global_basis.inverse() * (_target.global_position - aim_origin)
 
 	var unrestricted := arc_deg >= 359.5
 	var half_arc := deg_to_rad(clampf(arc_deg * 0.5, 5.0, 179.5))
@@ -174,8 +196,8 @@ func _track(delta: float, arc_deg: float, track_deg_s: float) -> float:
 	var err_len := delta_vec.length()
 	if err_len > 0.00001:
 		var speed := deg_to_rad(track_deg_s)
-		var response := 1.0 - exp(-23.0 * delta)
-		var step := minf(err_len, clampf(err_len * response, speed * delta * 0.25, speed * delta))
+		var response := 1.0 - exp(-28.0 * delta)
+		var step := minf(err_len, clampf(err_len * response, speed * delta * 0.4, speed * delta))
 		var move := delta_vec * (step / err_len)
 		_angles.x += move.x
 		_angles.y = clampf(_angles.y + move.y, min_pitch, max_pitch)
@@ -185,12 +207,11 @@ func _track(delta: float, arc_deg: float, track_deg_s: float) -> float:
 			_angles.x = clampf(_angles.x, -half_arc, half_arc)
 
 	var aim := aircraft.global_basis * (-Basis.from_euler(Vector3(_angles.y, _angles.x, 0.0)).z)
-	var local_aim := global_basis.inverse() * aim
-	var turret_angles := Vector3(
-		asin(clampf(local_aim.y, -1.0, 1.0)),
-		atan2(-local_aim.x, -local_aim.z),
-		0.0
-	)
+	var local_aim := (global_basis.inverse() * aim).normalized()
+	var local_horiz_sq := local_aim.x * local_aim.x + local_aim.z * local_aim.z
+	var local_yaw := atan2(-local_aim.x, -local_aim.z) if local_horiz_sq > 0.0004 else _last_local_yaw
+	_last_local_yaw = local_yaw
+	var turret_angles := Vector3(asin(clampf(local_aim.y, -1.0, 1.0)), local_yaw, 0.0)
 	_pivot.global_basis = global_basis * Basis.from_euler(turret_angles)
 	if gun_model != null:
 		_pivot.global_position = to_global(_socket) - _pivot.global_basis.y * bore_offset
@@ -201,26 +222,57 @@ func _track(delta: float, arc_deg: float, track_deg_s: float) -> float:
 
 func _try_fire(mods: WeaponModifiers, reach: float) -> void:
 	if targeting.mount_blocked(_pivot.global_position):
+		_target_clear = false
 		_target = null
 		targeting.set_claim(get_instance_id(), null)
 		_scan_in = SCAN_PERIOD
 		return
-	var end := _pivot.global_position - _pivot.global_basis.z * reach
-	var hit := targeting.raycast_shot(_pivot.global_position, end)
+
+	# Validate firing solution cleanly without hesitating on distant or fast-crossing targets
+	# that are already aligned within aim_tolerance.
+	var fire_origin := _pivot.global_position
+	var barrel_dir := -_pivot.global_basis.z
+	var hit := targeting.raycast_shot(fire_origin, fire_origin + barrel_dir * reach)
 	if hit.get("collider") != _target:
-		if not targeting.visible_target(_pivot.global_position, _target, false):
-			_target = null
-			targeting.set_claim(get_instance_id(), null)
-			_scan_in = 0.0
-		return
+		# If the barrel ray hit solid world geometry before reaching target range, respect cover.
+		var barrel_collider: Variant = hit.get("collider")
+		if barrel_collider != null and not (barrel_collider is CombatTarget):
+			var wall_dist := fire_origin.distance_squared_to(hit.position)
+			var target_dist := fire_origin.distance_squared_to(_target.global_position)
+			if wall_dist < target_dist:
+				_target_clear = false
+				if not targeting.visible_target(fire_origin, _target, false, absf(_muzzle_rest.z)):
+					_target = null
+					targeting.set_claim(get_instance_id(), null)
+					_scan_in = 0.0
+				return
+		# Direct target sightline check within alignment tolerance prevents distant/moving hesitation.
+		var direct_vec := _target.global_position - fire_origin
+		if direct_vec.length() > reach:
+			_target_clear = false
+			return
+		hit = targeting.raycast_shot(fire_origin, _target.global_position)
+		if hit.get("collider") != _target:
+			_target_clear = false
+			if not targeting.visible_target(fire_origin, _target, false, absf(_muzzle_rest.z)):
+				_target = null
+				targeting.set_claim(get_instance_id(), null)
+				_scan_in = 0.0
+			return
+
 	var point: Vector3 = hit.position
-	if (point - _muzzle.global_position).dot(-_pivot.global_basis.z) <= 0.0:
+	if (point - _muzzle.global_position).dot(barrel_dir) <= 0.0:
+		_target_clear = false
 		return
 	# Prevent firing through the helicopter's own hull or world cover between muzzle and impact.
 	if targeting.shot_blocked_by_aircraft(_muzzle.global_position, point):
+		_target_clear = false
 		return
 	if not targeting.raycast_world(_muzzle.global_position, point).is_empty():
+		_target_clear = false
 		return
+
+	_target_clear = true
 
 	# Cosmetic-only visual impact jitter: clamped inside target bounds and blocked from clipping through cover.
 	var visual_point := _compute_cosmetic_impact_point(point, _target)
@@ -233,6 +285,10 @@ func _try_fire(mods: WeaponModifiers, reach: float) -> void:
 	_shot_counter += 1
 	var hot := (_shot_counter % maxi(settings.hot_cadence, 1)) == 0
 
+	# Sync barrel & muzzle BEFORE spawning flash and tracer so all three share one exact origin.
+	_sync_barrel_and_muzzle()
+	var muzzle_origin := _muzzle.global_position
+
 	# 1. Instant hitscan damage (guaranteed hit; zero overkill against fast moving targets).
 	var victim := _target
 	var destructions_before := victim.destructions
@@ -240,40 +296,33 @@ func _try_fire(mods: WeaponModifiers, reach: float) -> void:
 	var lethal := victim.destructions != destructions_before
 	targeting.record_shot()
 	if dealt > 0:
-		_pop_damage(victim, visual_point, dealt, lethal)
+		_pop_damage(victim, destructions_before, visual_point, dealt, lethal)
 	if lethal:
 		targeting.record_kill(victim)
 		target_destroyed.emit(victim, visual_point)
 
-	# 2. Local muzzle burst, belly light bounce & optional brass shells.
-	if _flash != null:
-		_flash_age = 0.0
-		_flash_size = randf_range(0.95, 1.32) if hot else randf_range(0.78, 1.08)
-		_flash.rotation.z = randf_range(0.0, TAU)
-		_flash.scale = Vector3.ONE * _flash_size
-		_flash.reset_physics_interpolation()
-		_flash.show()
-	if _bounce != null:
-		_bounce.scale = Vector3.ONE * _flash_size
-		_bounce.reset_physics_interpolation()
-		_bounce.show()
+	# 2. Multi-stage animated muzzle flash & optional brass shells attached to moving muzzle.
+	if _flash != null and _flash.has_method(&"trigger"):
+		_flash.trigger(
+			settings.muzzle_flash_scale,
+			settings.muzzle_flash_duration,
+			settings.tracer_color,
+			hot
+		)
 	if _shells != null and settings.eject_shells:
 		_shell_emit_left = 0.12
 		_shells.emitting = true
 
-	# 3. Purely cosmetic pooled moving tracer + instant impact spark.
+	# 3. Purely cosmetic pooled larger moving tracer + crisp scaled impact feedback.
 	var vfx := get_tree().get_first_node_in_group(&"combat_vfx")
 	if vfx != null and vfx.has_method(&"spawn_shot"):
 		vfx.spawn_shot(
-			_muzzle.global_position,
+			muzzle_origin,
 			visual_point,
 			hit.normal,
-			settings.tracer_color,
-			settings.tracer_hot_color,
-			settings.tracer_speed,
-			settings.tracer_scale,
+			settings,
 			hot,
-			true
+			lethal
 		)
 
 
@@ -302,13 +351,13 @@ func _compute_cosmetic_impact_point(exact_hit: Vector3, target: CombatTarget) ->
 	return candidate
 
 
-func _notify_feedback(error: float, tolerance: float) -> void:
+func _notify_feedback(has_firing_solution: bool) -> void:
 	var fb := get_tree().get_first_node_in_group(&"combat_feedback")
 	if fb != null and fb.has_method(&"track_hardpoint"):
-		fb.track_hardpoint(get_instance_id(), _target, error, tolerance, is_primary)
+		fb.track_hardpoint(get_instance_id(), _target, has_firing_solution, is_primary)
 
 
-func _pop_damage(victim: CombatTarget, point: Vector3, amount: int, lethal: bool) -> void:
+func _pop_damage(victim: CombatTarget, life_id: int, point: Vector3, amount: int, lethal: bool) -> void:
 	var fb := get_tree().get_first_node_in_group(&"combat_feedback")
 	if fb != null and fb.has_method(&"pop_damage_merged"):
-		fb.pop_damage_merged(victim, point, amount, lethal)
+		fb.pop_damage_merged(victim, life_id, point, amount, lethal)

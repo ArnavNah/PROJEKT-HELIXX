@@ -37,7 +37,7 @@ var _obstruction_sweep := ClearanceSweep.new()
 
 
 func _ready() -> void:
-	get_viewport().size_changed.connect(_update_framing)
+	set_physics_process(false)
 
 
 func start_tracking(target: Node3D, helicopter: CharacterBody3D, dynamic_strike: bool) -> void:
@@ -54,8 +54,12 @@ func start_tracking(target: Node3D, helicopter: CharacterBody3D, dynamic_strike:
 	_camera.position = _boom_direction * distance
 	_previous_anchor = target.global_position
 	_previous_eye = _camera.global_position
+	var viewport := get_viewport()
+	if viewport != null and not viewport.size_changed.is_connected(_update_framing):
+		viewport.size_changed.connect(_update_framing)
 	_update_framing()
 	reset_physics_interpolation()
+	set_physics_process(true)
 	_camera.make_current()
 
 
@@ -76,6 +80,8 @@ func _desired_heading() -> float:
 
 
 func _update_framing() -> void:
+	if not is_instance_valid(_target):
+		return
 	# Rotate the lens while keeping the physical eye on the selected orbit.
 	var viewport_size := get_viewport().get_visible_rect().size
 	var half_height := tan(deg_to_rad(field_of_view * 0.5))

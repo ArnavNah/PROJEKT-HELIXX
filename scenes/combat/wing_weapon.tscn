@@ -3,29 +3,113 @@
 [ext_resource type="Script" path="res://scenes/combat/weapon_hardpoint.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/weapons/wing_autocannon.tres" id="2"]
 [ext_resource type="Shader" path="res://assets/materials/ordnance_flash.gdshader" id="3"]
+[ext_resource type="Script" path="res://scenes/combat/muzzle_flash.gd" id="4"]
+
+[sub_resource type="StandardMaterial3D" id="ShadowOlive"]
+albedo_color = Color(0.24, 0.28, 0.2, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="DarkHardware"]
+albedo_color = Color(0.12, 0.15, 0.13, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Gunmetal"]
+albedo_color = Color(0.18, 0.21, 0.22, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BracketMesh"]
+material = SubResource("DarkHardware")
+size = Vector3(0.22, 0.14, 0.36)
+
+[sub_resource type="CylinderMesh" id="GimbalMesh"]
+material = SubResource("ShadowOlive")
+top_radius = 0.14
+bottom_radius = 0.14
+height = 0.16
+radial_segments = 8
+rings = 0
+
+[sub_resource type="BoxMesh" id="CradleMesh"]
+material = SubResource("ShadowOlive")
+size = Vector3(0.24, 0.18, 0.34)
+
+[sub_resource type="CylinderMesh" id="SleeveMesh"]
+material = SubResource("DarkHardware")
+top_radius = 0.095
+bottom_radius = 0.11
+height = 0.34
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="BarrelMesh"]
+material = SubResource("Gunmetal")
+top_radius = 0.068
+bottom_radius = 0.078
+height = 0.66
+radial_segments = 8
+rings = 0
+
+[sub_resource type="CylinderMesh" id="BrakeMesh"]
+material = SubResource("DarkHardware")
+top_radius = 0.098
+bottom_radius = 0.082
+height = 0.16
+radial_segments = 8
+rings = 0
 
 [sub_resource type="ShaderMaterial" id="OrdnanceHalo"]
 shader = ExtResource("3")
-shader_parameter/core_color = Color(1, 1, 1, 1)
-shader_parameter/rim_color = Color(1, 0.72, 0.14, 1)
-shader_parameter/progress = 0.06
+shader_parameter/core_color = Color(1, 1, 0.96, 1)
+shader_parameter/rim_color = Color(1, 0.68, 0.1, 1)
+shader_parameter/progress = 0.0
 shader_parameter/spikes = 4.0
 shader_parameter/spin = 0.785
 
 [sub_resource type="QuadMesh" id="Glow"]
 material = SubResource("OrdnanceHalo")
-size = Vector2(2.4, 2.4)
+size = Vector2(2.0, 2.0)
 
-[sub_resource type="StandardMaterial3D" id="Hot"]
+[sub_resource type="StandardMaterial3D" id="CoreHot"]
 shading_mode = 0
-albedo_color = Color(1, 1, 0.94, 1)
+albedo_color = Color(1, 1, 0.88, 1)
 
-[sub_resource type="CylinderMesh" id="Jet"]
-material = SubResource("Hot")
-top_radius = 0.0
-bottom_radius = 0.19
-height = 1.25
+[sub_resource type="StandardMaterial3D" id="FlameOuter"]
+shading_mode = 0
+albedo_color = Color(1, 0.56, 0.08, 1)
+
+[sub_resource type="StandardMaterial3D" id="SpikeOrange"]
+shading_mode = 0
+albedo_color = Color(1, 0.38, 0.04, 1)
+
+[sub_resource type="SphereMesh" id="BulbMesh"]
+material = SubResource("CoreHot")
+radius = 0.20
+height = 0.40
 radial_segments = 6
+rings = 2
+
+[sub_resource type="CylinderMesh" id="OuterJet"]
+material = SubResource("FlameOuter")
+top_radius = 0.0
+bottom_radius = 0.24
+height = 1.22
+radial_segments = 6
+rings = 0
+
+[sub_resource type="CylinderMesh" id="InnerJet"]
+material = SubResource("CoreHot")
+top_radius = 0.0
+bottom_radius = 0.14
+height = 0.78
+radial_segments = 6
+rings = 0
+
+[sub_resource type="CylinderMesh" id="SpikeCone"]
+material = SubResource("SpikeOrange")
+top_radius = 0.0
+bottom_radius = 0.13
+height = 0.78
+radial_segments = 5
 rings = 0
 
 [node name="WingWeapon" type="Node3D"]
@@ -34,21 +118,107 @@ script = ExtResource("1")
 settings = ExtResource("2")
 is_primary = false
 
+[node name="MountBracket" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.30, -0.52)
+mesh = SubResource("BracketMesh")
+
 [node name="Pivot" type="Node3D" parent="."]
+position = Vector3(0, -0.38, -0.62)
+
+[node name="GimbalHub" type="MeshInstance3D" parent="Pivot"]
+position = Vector3(0, 0.04, 0)
+mesh = SubResource("GimbalMesh")
+
+[node name="Cradle" type="MeshInstance3D" parent="Pivot"]
+position = Vector3(0, 0, -0.06)
+mesh = SubResource("CradleMesh")
+
+[node name="BarrelGroup" type="Node3D" parent="Pivot"]
+
+[node name="BarrelSleeve" type="MeshInstance3D" parent="Pivot/BarrelGroup"]
+position = Vector3(0, 0, -0.26)
+rotation = Vector3(-1.570796, 0, 0)
+mesh = SubResource("SleeveMesh")
+
+[node name="Barrel" type="MeshInstance3D" parent="Pivot/BarrelGroup"]
+position = Vector3(0, 0, -0.64)
+rotation = Vector3(-1.570796, 0, 0)
+mesh = SubResource("BarrelMesh")
+
+[node name="MuzzleBrake" type="MeshInstance3D" parent="Pivot/BarrelGroup"]
+position = Vector3(0, 0, -0.96)
+rotation = Vector3(-1.570796, 0, 0)
+mesh = SubResource("BrakeMesh")
 
 [node name="Muzzle" type="Marker3D" parent="Pivot"]
-position = Vector3(0, 0, -0.88)
+position = Vector3(0, 0, -1.05)
 
 [node name="Burst" type="Node3D" parent="Pivot/Muzzle"]
 visible = false
+script = ExtResource("4")
 
-[node name="Core" type="MeshInstance3D" parent="Pivot/Muzzle/Burst"]
-position = Vector3(0, 0, -0.62)
-rotation = Vector3(-1.570796, 0, 0)
+[node name="CoreBulb" type="MeshInstance3D" parent="Pivot/Muzzle/Burst"]
+position = Vector3(0, 0, -0.06)
 cast_shadow = 0
-mesh = SubResource("Jet")
+mesh = SubResource("BulbMesh")
 
-[node name="Glow" type="MeshInstance3D" parent="Pivot/Muzzle/Burst"]
-position = Vector3(0, 0, -0.22)
+[node name="Starburst" type="MeshInstance3D" parent="Pivot/Muzzle/Burst"]
+position = Vector3(0, 0, -0.16)
 cast_shadow = 0
 mesh = SubResource("Glow")
+
+[node name="LancePivot" type="Node3D" parent="Pivot/Muzzle/Burst"]
+
+[node name="OuterCone" type="MeshInstance3D" parent="Pivot/Muzzle/Burst/LancePivot"]
+position = Vector3(0, 0, -0.61)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("OuterJet")
+
+[node name="InnerCone" type="MeshInstance3D" parent="Pivot/Muzzle/Burst/LancePivot"]
+position = Vector3(0, 0, -0.39)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("InnerJet")
+
+[node name="Spikes" type="Node3D" parent="Pivot/Muzzle/Burst"]
+
+[node name="Left" type="Node3D" parent="Pivot/Muzzle/Burst/Spikes"]
+position = Vector3(0, 0, -0.04)
+rotation = Vector3(0, 1.05, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pivot/Muzzle/Burst/Spikes/Left"]
+position = Vector3(0, 0, -0.39)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SpikeCone")
+
+[node name="Right" type="Node3D" parent="Pivot/Muzzle/Burst/Spikes"]
+position = Vector3(0, 0, -0.04)
+rotation = Vector3(0, -1.05, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pivot/Muzzle/Burst/Spikes/Right"]
+position = Vector3(0, 0, -0.39)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SpikeCone")
+
+[node name="Top" type="Node3D" parent="Pivot/Muzzle/Burst/Spikes"]
+position = Vector3(0, 0, -0.04)
+rotation = Vector3(1.05, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pivot/Muzzle/Burst/Spikes/Top"]
+position = Vector3(0, 0, -0.39)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SpikeCone")
+
+[node name="Bottom" type="Node3D" parent="Pivot/Muzzle/Burst/Spikes"]
+position = Vector3(0, 0, -0.04)
+rotation = Vector3(-1.05, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Pivot/Muzzle/Burst/Spikes/Bottom"]
+position = Vector3(0, 0, -0.39)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+mesh = SubResource("SpikeCone")

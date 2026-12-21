@@ -14,6 +14,7 @@ signal test_requested
 signal combat_bench_requested(drone_count: int)
 
 const SETTINGS_PATH := "user://flight_test.cfg"
+const DEFAULT_ROTOR_PERCENT := 25.0
 const CAMERA_SECTIONS := ["nuclear_strike", "hybrid_dynamic"]
 const Preset := preload("res://resources/camera/camera_preset.gd")
 # A critically damped step from rest reaches 90% at rate * time = 3.89.
@@ -68,7 +69,7 @@ func _ready() -> void:
 	$Stack/ShakePanel/Reset.pressed.connect(_set_shake_controls.bind(true, 100.0))
 	_shake_enabled.toggled.connect(func(_enabled: bool) -> void: _update_shake())
 	_add_slider(&"intensity", "Intensity", 0, 200, 5, "%", _shake, 100.0)
-	_add_slider(&"rotor", "Rotor vibration", 0, 200, 5, "%", _shake, 100.0)
+	_add_slider(&"rotor", "Rotor vibration", 0, 200, 5, "%", _shake, DEFAULT_ROTOR_PERCENT)
 	_add_slider(&"sway", "Smooth sway", 0, 100, 5, "%", _shake, 0.0)
 	_add_slider(&"mouse_sensitivity", "Mouse", 0.1, 3, 0.05, "×", _orbit)
 	_add_slider(&"stick_turn_rate", "Right stick", 0.1, 3, 0.05, "×", _orbit)
@@ -147,7 +148,7 @@ func _apply_balanced() -> void:
 	mark_changed()
 
 
-func _set_shake_controls(enabled: bool, intensity: float, rotor: float = 100.0, sway: float = 0.0) -> void:
+func _set_shake_controls(enabled: bool, intensity: float, rotor: float = DEFAULT_ROTOR_PERCENT, sway: float = 0.0) -> void:
 	_shake_enabled.set_pressed_no_signal(enabled)
 	_shake.get_node("intensity").set_value_no_signal(intensity)
 	_shake.get_node("rotor").set_value_no_signal(rotor)
@@ -240,10 +241,10 @@ func load_settings(presets: Array[Preset]) -> ConfigFile:
 	var enabled: Variant = config.get_value("shake", "enabled", true)
 	var intensity: Variant = config.get_value("shake", "intensity", 100.0)
 	if enabled is bool and _in_range(intensity, 0.0, 200.0):
-		var rotor: Variant = config.get_value("shake", "rotor", 100.0)
+		var rotor: Variant = config.get_value("shake", "rotor", DEFAULT_ROTOR_PERCENT)
 		var sway: Variant = config.get_value("shake", "sway", 0.0)
 		_set_shake_controls(enabled, intensity,
-			rotor if _in_range(rotor, 0.0, 200.0) else 100.0,
+			rotor if _in_range(rotor, 0.0, 200.0) else DEFAULT_ROTOR_PERCENT,
 			sway if _in_range(sway, 0.0, 100.0) else 0.0)
 	for child in _orbit.get_children():
 		if child is HSlider:

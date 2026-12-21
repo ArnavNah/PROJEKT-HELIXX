@@ -19,6 +19,8 @@ var _helicopter: CharacterBody3D
 var _camera_rig: Node3D
 var _nose_gun: Node3D
 var _footprints: Array[Footprint] = []
+var _radar_targets: Array[CombatTarget] = []
+var _targets_dirty := true
 var _sweep_angle := 0.0
 var _font: Font
 
@@ -26,6 +28,14 @@ var _font: Font
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = ThemeDB.fallback_font
+	get_tree().node_added.connect(_on_node_changed)
+	get_tree().node_removed.connect(_on_node_changed)
+
+
+func _on_node_changed(node: Node) -> void:
+	# The benchmark spawns and removes targets in batches. Rebuild once at draw time.
+	if node is CombatTarget:
+		_targets_dirty = true
 
 
 func bind(helicopter: CharacterBody3D, camera_rig: Node3D, arena: Node3D) -> void:
@@ -66,33 +76,27 @@ func _draw() -> void:
 	if viewport_size.x < 100.0 or viewport_size.y < 100.0:
 		return
 	var cam := get_viewport().get_camera_3d()
-	_draw_radar(Vector2(24.0 + RADAR_RADIUS, viewport_size.y - 44.0 - RADAR_RADIUS), cam)
+	var body := _helicopter.get_global_transform_interpolated()
+	_draw_radar(Vector2(24.0 + RADAR_RADIUS, viewport_size.y - 44.0 - RADAR_RADIUS), cam, body)
 	_draw_altitude_ladder(Vector2(viewport_size.x - 42.0, viewport_size.y * 0.46))
 	if cam != null:
-		_draw_jink_near_craft(cam)
+		_draw_jink_near_craft(cam, body.origin)
 
 
 func _camera_yaw(cam: Camera3D) -> float:
+	if cam != null:
+		var right := cam.get_camera_transform().basis.x
+		return atan2(-right.z, right.x)
 	if is_instance_valid(_camera_rig) and "movement_yaw" in _camera_rig:
 		return _camera_rig.movement_yaw
-	if cam != null:
-		return cam.global_rotation.y
 	return _helicopter.global_rotation.y
 
 
-func _world_to_radar(world_xz: Vector2, origin_xz: Vector2, cam_yaw: float) -> Vector2:
-	var rel := world_xz - origin_xz
-	var c := cos(-cam_yaw)
-	var s := sin(-cam_yaw)
-	# Rotate so camera-forward (-Z) points UP (-Y) on the 2D radar.
-	var rx := rel.x * c - rel.y * s
-	var rz := rel.x * s + rel.y * c
-	return Vector2(rx, rz) * (RADAR_RADIUS / RADAR_RANGE_M)
-
-
-func _draw_radar(center: Vector2, cam: Camera3D) -> void:
+func _draw_radar(center: Vector2, cam: Camera3D, body: Transform3D) -> void:
 	var cam_yaw := _camera_yaw(cam)
-	var heli_pos := _helicopter.global_position
+	# In the XZ plane, rotating by camera yaw maps camera-forward to radar up.
+	var radar := Transform2D(cam_yaw, Vector2.ZERO).scaled(Vector2.ONE * (RADAR_RADIUS / RADAR_RANGE_M))
+	var heli_pos := body.origin
 	var heli_xz := Vector2(heli_pos.x, heli_pos.z)
 
 	# Radar housing.
@@ -112,7 +116,7 @@ func _draw_radar(center: Vector2, cam: Camera3D) -> void:
 	for fp in _footprints:
 		if fp.center.distance_squared_to(heli_xz) > max_dist_sq:
 			continue
-		var p := _world_to_radar(fp.center, heli_xz, cam_yaw)
+		var p := radar.basis_xform(fp.center - heli_xz)
 		if p.length() > RADAR_RADIUS - 3.0:
 			continue
 		var hx := fp.half_size.x * (RADAR_RADIUS / RADAR_RANGE_M)
@@ -130,7 +134,7 @@ func _draw_radar(center: Vector2, cam: Camera3D) -> void:
 		draw_colored_polygon(poly, Color(0.45, 0.62, 0.66, 0.34))
 
 	# Nose-gun forward arc wedge.
-	var heading_rel := -angle_difference(cam_yaw, _helicopter.global_rotation.y)
+	var heading_rel := -angle_difference(cam_yaw, body.basis.get_euler().y)
 	var fwd := Vector2(sin(heading_rel), -cos(heading_rel))
 	var cone_r := RADAR_RADIUS * (65.0 / RADAR_RANGE_M)
 	draw_line(center, center + fwd.rotated(-PI * 0.5) * cone_r, Color(MINT, 0.16), 1.0)
@@ -138,16 +142,17 @@ func _draw_radar(center: Vector2, cam: Camera3D) -> void:
 
 	# Active gun targets & locked target highlight.
 	var locked: Node = _nose_gun.get_locked_target() if is_instance_valid(_nose_gun) and _nose_gun.has_method(&"get_locked_target") else null
-	for node in get_tree().get_nodes_in_group(&"gun_targets"):
-		if not (node is Node3D):
+	if _targets_dirty:
+		_radar_targets.clear()
+		for node in get_tree().get_nodes_in_group(&"gun_targets"):
+			if node is CombatTarget:
+				_radar_targets.append(node)
+		_targets_dirty = false
+	for node in _radar_targets:
+		if not is_instance_valid(node) or not node.is_targetable():
 			continue
-		if node.has_method(&"is_targetable"):
-			if not node.is_targetable():
-				continue
-		elif not node.is_visible_in_tree() or ("health" in node and node.health <= 0):
-			continue
-		var tp := (node as Node3D).global_position
-		var blip := _world_to_radar(Vector2(tp.x, tp.z), heli_xz, cam_yaw)
+		var tp := node.get_global_transform_interpolated().origin
+		var blip := radar.basis_xform(Vector2(tp.x, tp.z) - heli_xz)
 		var clamped := blip.length() > RADAR_RADIUS - 5.0
 		if clamped:
 			blip = blip.normalized() * (RADAR_RADIUS - 5.0)
@@ -160,7 +165,7 @@ func _draw_radar(center: Vector2, cam: Camera3D) -> void:
 			draw_circle(pos, 2.2, AMBER if clamped else RED)
 
 	# North tick on the radar bezel.
-	var north_dir := Vector2(sin(-cam_yaw), -cos(-cam_yaw))
+	var north_dir := Vector2(sin(cam_yaw), -cos(cam_yaw))
 	var north_pos := center + north_dir * (RADAR_RADIUS + 8.0)
 	draw_string(_font, north_pos + Vector2(-4, 4), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, AMBER)
 
@@ -247,17 +252,17 @@ func _draw_altitude_ladder(center: Vector2) -> void:
 	draw_string(_font, Vector2(center.x - 16.0, bottom + 22.0), alt_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ptr_color)
 
 
-func _draw_jink_near_craft(cam: Camera3D) -> void:
+func _draw_jink_near_craft(cam: Camera3D, world_pt: Vector3) -> void:
 	if not _helicopter.has_method(&"jink_ready_ratio"):
 		return
 	var ratio: float = _helicopter.jink_ready_ratio()
 	var invuln: bool = _helicopter.is_invulnerable()
 	if ratio >= 0.999 and not invuln:
 		return
-	var world_pt := _helicopter.global_position
-	if cam.is_position_behind(world_pt):
+	var view := cam.get_camera_transform()
+	if (view.origin - world_pt).dot(view.basis.z) < cam.near:
 		return
-	var screen := cam.unproject_position(world_pt).round()
+	var screen := cam.unproject_position(world_pt)
 	var r := 36.0
 	draw_arc(screen, r, -PI * 0.78, -PI * 0.22, 18, Color(INK, 0.65), 4.5, true)
 	var color := Color.WHITE if invuln else AMBER

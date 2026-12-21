@@ -22,11 +22,24 @@ enum MountKind { NOSE, WING }
 @export_range(0.0, 75.0, 1.0, "degrees") var max_pitch_deg := 25.0
 
 @export_group("Cosmetic VFX")
-@export var tracer_color := Color(1.0, 0.56, 0.075, 1.0)
-@export var tracer_hot_color := Color(1.0, 0.98, 0.73, 1.0)
+@export var tracer_color := Color(1.0, 0.62, 0.08, 1.0)
+@export var tracer_hot_color := Color(1.0, 0.99, 0.88, 1.0)
 @export_range(100.0, 1400.0, 10.0, "suffix:m/s") var tracer_speed := 620.0
-@export_range(0.3, 3.0, 0.05) var tracer_scale := 1.0
+@export_range(0.3, 4.0, 0.05) var tracer_scale := 1.0
+## Multiplier on cosmetic projectile width/diameter (2.0-2.5x baseline for readable arcade rounds).
+@export_range(0.5, 5.0, 0.05) var tracer_thickness_scale := 2.15
+## Multiplier on cosmetic projectile streak length (1.4-1.7x baseline).
+@export_range(0.5, 3.0, 0.05) var tracer_length_scale := 1.5
+## Cosmetic travel duration bounds (never delays instant hitscan damage).
+@export_range(0.03, 0.2, 0.005, "suffix:s") var tracer_min_duration := 0.065
+@export_range(0.04, 0.25, 0.005, "suffix:s") var tracer_max_duration := 0.092
 @export_range(1, 10) var hot_cadence := 3
+## Multi-stage animated muzzle flash scale and duration.
+@export_range(0.5, 4.0, 0.05) var muzzle_flash_scale := 2.15
+@export_range(0.03, 0.14, 0.002, "suffix:s") var muzzle_flash_duration := 0.062
+## Impact burst scale multiplier against terrain and targets.
+@export_range(0.5, 3.5, 0.05) var impact_scale := 1.5
+@export var impact_ring_every_shot := false
 @export_range(0.0, 0.4, 0.01, "suffix:m") var recoil_distance := 0.11
 @export var eject_shells := true
 

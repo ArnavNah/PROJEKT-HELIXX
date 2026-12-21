@@ -23,7 +23,6 @@ enum CameraPreset { NUCLEAR_STRIKE_ORIGINAL, HYBRID_DYNAMIC }
 @export_group("Shared Camera Shake")
 @export_range(0.0, 2.0, 0.01, "suffix:m") var shake_on_jink := 0.1
 @export_range(0.0, 1.0, 0.01, "suffix:m") var shake_on_impact := 0.075
-@export_range(0.0, 0.5, 0.005, "suffix:m") var shake_on_kill := 0.04
 ## Shake amplitude removed per second.
 @export_range(0.1, 10.0, 0.1, "suffix:m/s") var shake_decay := 0.6
 ## Subtle transient vertical lag during sudden climbs and dives. Zero at steady hover.
@@ -77,7 +76,7 @@ var _obstruction_fraction := 1.0
 var _shake_amplitude := 0.0
 var _shake_time := 0.0
 var _shake_scale := 1.0
-var _rotor_scale := 1.0
+var _rotor_scale := 0.25
 var _sway_scale := 0.0
 var _sway_phase := 0.0
 var _rotor_phase := 0.0
@@ -195,10 +194,6 @@ func play_jink_shake() -> void:
 
 func play_impact_shake(normal_speed: float) -> void:
 	_start_shake(shake_on_impact * minf(normal_speed / _normal_max_speed, 1.0))
-
-
-func play_kill_shake(weight: float = 1.0) -> void:
-	_start_shake(shake_on_kill * clampf(weight, 0.3, 2.0))
 
 
 func _set_shake_scale(value: float, rotor: float, sway: float) -> void:
@@ -446,6 +441,8 @@ func _physics_process(delta: float) -> void:
 	_smoothed_target = _smoothed_target.lerp(
 		_target.global_position + _lead(horizontal_velocity), _response_weight(_settings.follow_lag, delta)
 	)
+	# Horizontal tracking and vertical lag run in parallel, never in series.
+	_smoothed_target.y = _target.global_position.y
 	# Filter speed independently so a preset change finishes without a second zoom tail.
 	_distance_speed = lerpf(_distance_speed, speed_ratio, _response_weight(_settings.distance_response, delta))
 	_fov_speed = lerpf(_fov_speed, speed_ratio, _response_weight(_settings.fov_response, delta))
