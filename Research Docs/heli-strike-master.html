@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HELI-STRIKE — Master Document</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12161a; --panel:#191f24; --panel2:#1e252b; --border:#2b333b;
+    --text:#e7e5df; --dim:#8b929b; --dim2:#5c636c;
+    --amber:#EF9F27; --amber-dim:#BA7517;
+    --coral:#D85A30; --coral-lt:#F0997B;
+    --teal:#1D9E75; --teal-lt:#4bc79a;
+    --cyan:#3DD6E8;
+    --danger:#E24B4A;
+    --mono:'JetBrains Mono',monospace; --display:'Rajdhani',sans-serif; --body:'Inter',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.55;}
+  ::selection{background:var(--amber);color:#12161a;}
+
+  .layout{display:flex;min-height:100vh;}
+  .sidebar{width:250px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto;
+    border-right:1px solid var(--border);padding:1.5rem 0;background:var(--panel);}
+  .sidebar-brand{padding:0 1.25rem 1rem;border-bottom:1px solid var(--border);margin-bottom:.75rem;}
+  .sidebar-brand .tag{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--amber);}
+  .sidebar-brand h1{font-family:var(--display);font-size:21px;font-weight:700;margin:.3rem 0 0;}
+  .navgroup{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--dim2);
+    text-transform:uppercase;padding:.9rem 1.25rem .3rem;}
+  .navlist{list-style:none;margin:0;padding:0;}
+  .navlist li a{display:flex;gap:.6rem;align-items:baseline;padding:.4rem 1.25rem;color:var(--dim);
+    text-decoration:none;font-size:13px;border-left:2px solid transparent;transition:.15s;}
+  .navlist li a:hover{color:var(--text);border-left-color:var(--amber-dim);background:rgba(239,159,39,.06);}
+  .navlist .n{font-family:var(--mono);color:var(--dim2);font-size:10.5px;min-width:16px;}
+
+  .main{flex:1;max-width:920px;padding:2.5rem 3rem 6rem;min-width:0;}
+  section{margin-bottom:3.5rem;scroll-margin-top:1.5rem;}
+  .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--amber);text-transform:uppercase;margin-bottom:.4rem;}
+  h2{font-family:var(--display);font-size:27px;font-weight:700;margin:0 0 .35rem;}
+  h3{font-family:var(--display);font-size:18px;font-weight:600;margin:1.8rem 0 .5rem;}
+  .subtext{color:var(--dim);font-size:14px;margin:0 0 1.25rem;max-width:62ch;}
+
+  .panel{position:relative;background:var(--panel2);border:1px solid var(--border);padding:1.4rem;margin-bottom:1rem;}
+  .panel::before,.panel::after{content:'';position:absolute;width:11px;height:11px;pointer-events:none;}
+  .panel::before{top:-1px;left:-1px;border-top:2px solid var(--amber);border-left:2px solid var(--amber);}
+  .panel::after{bottom:-1px;right:-1px;border-bottom:2px solid var(--amber);border-right:2px solid var(--amber);}
+  .panel-plain{background:var(--panel2);border:1px solid var(--border);padding:1.4rem;margin-bottom:1rem;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+    color:var(--dim);padding:.5rem .65rem;border-bottom:1px solid var(--border);}
+  td{padding:.55rem .65rem;border-bottom:1px solid var(--border);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .mono{font-family:var(--mono);font-size:12.5px;}
+  .pill{display:inline-block;padding:.12rem .5rem;border-radius:3px;font-family:var(--mono);font-size:10.5px;font-weight:600;white-space:nowrap;}
+  .p-amber{background:rgba(239,159,39,.14);color:var(--amber);border:1px solid rgba(239,159,39,.35);}
+  .p-coral{background:rgba(216,90,48,.14);color:var(--coral-lt);border:1px solid rgba(216,90,48,.35);}
+  .p-teal{background:rgba(29,158,117,.14);color:var(--teal-lt);border:1px solid rgba(29,158,117,.35);}
+  .p-danger{background:rgba(226,75,74,.14);color:#f08484;border:1px solid rgba(226,75,74,.35);}
+  .p-dim{background:rgba(139,146,155,.12);color:var(--dim);border:1px solid rgba(139,146,155,.3);}
+
+  .hero{padding:2rem 0 2rem;border-bottom:1px solid var(--border);margin-bottom:2.5rem;}
+  .stamp{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:10px;
+    letter-spacing:.12em;color:var(--coral);border:1px solid var(--coral);padding:.22rem .6rem;margin-bottom:1rem;}
+  .stamp::before{content:'';width:5px;height:5px;background:var(--coral);}
+  .hero h1{font-family:var(--display);font-size:50px;font-weight:700;margin:0 0 .4rem;line-height:1;}
+  .hero h1 span{color:var(--amber);}
+  .hero p{color:var(--dim);font-size:15px;max-width:58ch;margin:0 0 1.5rem;}
+  .loadout{display:flex;flex-wrap:wrap;gap:.45rem;}
+  .chip{font-family:var(--mono);font-size:11.5px;border:1px solid var(--border);background:var(--panel2);
+    color:var(--dim);padding:.3rem .65rem;}
+  .chip b{color:var(--text);font-weight:600;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem;}
+  @media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr;}}
+  .card h4{font-family:var(--display);font-size:16px;margin:0 0 .25rem;font-weight:600;}
+  .card p{color:var(--dim);font-size:12.5px;margin:0;line-height:1.45;}
+  .card .role{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4rem;display:block;}
+
+  .loop-step{display:flex;align-items:flex-start;gap:.9rem;padding:.75rem 0;border-bottom:1px dashed var(--border);}
+  .loop-step:last-child{border-bottom:none;}
+  .loop-num{font-family:var(--mono);font-size:12px;color:var(--amber);width:22px;flex-shrink:0;padding-top:2px;}
+  .loop-label{font-weight:600;font-size:14.5px;}
+  .loop-desc{color:var(--dim);font-size:12.5px;}
+  .loop-boss .loop-label{color:var(--danger);}
+
+  .slider-row{display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;}
+  .slider-row input[type=range]{flex:1;accent-color:var(--amber);}
+  .wave-badge{font-family:var(--mono);font-weight:700;color:var(--amber);font-size:14px;min-width:60px;text-align:right;}
+  .budget-row{margin-bottom:.9rem;}
+  .budget-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--dim);margin-bottom:.25rem;}
+  .budget-track{height:9px;background:var(--panel);border:1px solid var(--border);overflow:hidden;}
+  .budget-fill{height:100%;transition:width .2s ease;}
+  #wave-note{font-size:13px;color:var(--text);margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--border);}
+  #wave-note b{color:var(--amber);}
+
+  .timeline{display:flex;gap:3px;margin-bottom:.9rem;}
+  .tl-wave{flex:1;text-align:center;}
+  .tl-bar{height:54px;background:var(--panel);border:1px solid var(--border);display:flex;flex-direction:column-reverse;overflow:hidden;}
+  .tl-num{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:.25rem;}
+  .tl-wave.is-boss .tl-bar{border-color:var(--danger);}
+
+  .boss-phase-label{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.4rem;}
+  .boss-hp-track{height:12px;background:var(--panel);border:1px solid var(--border);margin-bottom:.9rem;overflow:hidden;}
+  .boss-hp-fill{height:100%;background:var(--danger);transition:width .15s;}
+
+  .filter-row{display:flex;gap:.4rem;margin-bottom:.85rem;flex-wrap:wrap;}
+  .filter-btn{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+    background:var(--panel2);border:1px solid var(--border);color:var(--dim);padding:.4rem .8rem;cursor:pointer;}
+  .filter-btn.active{color:var(--bg);background:var(--amber);border-color:var(--amber);}
+  tr.hidden{display:none;}
+
+  .step-item{display:flex;align-items:flex-start;gap:.85rem;padding:.8rem 0;border-bottom:1px solid var(--border);cursor:pointer;}
+  .step-item:last-child{border-bottom:none;}
+  .step-item input{accent-color:var(--amber);width:15px;height:15px;flex-shrink:0;margin-top:3px;}
+  .step-num{font-family:var(--mono);color:var(--amber);font-size:11.5px;width:26px;flex-shrink:0;padding-top:2px;}
+  .step-body{flex:1;}
+  .step-title{font-size:14px;font-weight:600;margin-bottom:.15rem;}
+  .step-q{font-size:12.5px;color:var(--dim);font-style:italic;}
+  .step-item.done .step-title{text-decoration:line-through;color:var(--dim2);}
+
+  .callout{border-left:3px solid var(--amber);background:rgba(239,159,39,.06);padding:.85rem 1rem;margin:1rem 0;font-size:13px;}
+  .callout.warn{border-left-color:var(--danger);background:rgba(226,75,74,.06);}
+  .callout b{color:var(--amber);}
+  .callout.warn b{color:#f08484;}
+
+  pre{background:var(--panel);border:1px solid var(--border);padding:1rem;overflow-x:auto;
+    font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--dim);margin:.75rem 0;}
+  pre .kw{color:var(--coral-lt);}
+  pre .cm{color:var(--dim2);}
+  code{background:var(--panel);padding:1px 5px;font-family:var(--mono);font-size:12px;color:var(--amber);}
+
+  .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.75rem;margin-top:.9rem;}
+  .legend-item{display:flex;gap:.6rem;align-items:flex-start;}
+  .legend-item .sw{width:12px;height:12px;flex-shrink:0;margin-top:3px;}
+  .legend-item .lb{font-size:13px;font-weight:500;}
+  .legend-item .ld{font-size:12px;color:var(--dim);}
+
+  footer{border-top:1px solid var(--border);padding:1.75rem 3rem;color:var(--dim2);font-family:var(--mono);font-size:10.5px;}
+
+  @media(max-width:860px){
+    .layout{flex-direction:column;}
+    .sidebar{position:relative;width:100%;height:auto;}
+    .main{padding:1.75rem 1.1rem 3.5rem;}
+    .hero h1{font-size:34px;}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <div class="tag">MASTER DOCUMENT</div>
+      <h1>HELI&#8209;STRIKE</h1>
+    </div>
+
+    <div class="navgroup">Foundation</div>
+    <ul class="navlist">
+      <li><a href="#overview"><span class="n">00</span> Overview</a></li>
+      <li><a href="#inspiration"><span class="n">01</span> Inspirations</a></li>
+      <li><a href="#pillars"><span class="n">02</span> Design Pillars</a></li>
+      <li><a href="#loop"><span class="n">03</span> Core Loop</a></li>
+    </ul>
+
+    <div class="navgroup">Player Systems</div>
+    <ul class="navlist">
+      <li><a href="#controls"><span class="n">04</span> Controls</a></li>
+      <li><a href="#flight"><span class="n">05</span> Flight &amp; Camera</a></li>
+      <li><a href="#aiming"><span class="n">06</span> Aiming &amp; Targeting</a></li>
+      <li><a href="#weapons"><span class="n">07</span> Weapons</a></li>
+    </ul>
+
+    <div class="navgroup">Opposition</div>
+    <ul class="navlist">
+      <li><a href="#enemies"><span class="n">08</span> Enemy Roster</a></li>
+      <li><a href="#spawning"><span class="n">09</span> Enemy Spawning</a></li>
+      <li><a href="#directors"><span class="n">10</span> Directors</a></li>
+      <li><a href="#waves"><span class="n">11</span> Waves</a></li>
+      <li><a href="#boss"><span class="n">12</span> Boss</a></li>
+    </ul>
+
+    <div class="navgroup">Progression</div>
+    <ul class="navlist">
+      <li><a href="#upgrades"><span class="n">13</span> Upgrades</a></li>
+      <li><a href="#meta"><span class="n">14</span> Meta &amp; Hangar</a></li>
+      <li><a href="#environment"><span class="n">15</span> Environment</a></li>
+    </ul>
+
+    <div class="navgroup">Build</div>
+    <ul class="navlist">
+      <li><a href="#performance"><span class="n">16</span> Performance</a></li>
+      <li><a href="#implementation"><span class="n">17</span> Implementation</a></li>
+    </ul>
+  </nav>
+
+  <main class="main">
+
+    <!-- ===== OVERVIEW ===== -->
+    <section id="overview">
+      <div class="hero">
+        <div class="stamp">MASTER DOCUMENT · SOLO BUILD · GODOT 4</div>
+        <h1>HELI&#8209;STRIKE</h1>
+        <p>A 3D arcade helicopter combat roguelite. Pilot the <b style="color:var(--text)">AH&#8209;9 Vulture</b> through ten escalating waves over a desert town — Strike-series ground combat, Vampire Survivors escalation, HELI 100 PC aerial aggression. <b style="color:var(--text)">Not a simulator.</b></p>
+        <div class="loadout">
+          <span class="chip"><b>Godot 4</b></span>
+          <span class="chip"><b>GDScript</b></span>
+          <span class="chip">10 waves</span>
+          <span class="chip">~5 min run</span>
+          <span class="chip">Premium + DLC</span>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>One-sentence pitch:</b> A PS1-flavored gunship roguelite — pilot an increasingly absurd attack helicopter through Strike-series mission objectives that escalate into swarm chaos.
+      </div>
+
+      <div class="grid3">
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Core Differentiator</span><h4>Vehicle piloting</h4><p>The survivor-like genre has only ever put a person's legs in the player slot. Nobody owns "helicopter" in this space.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--coral-lt)">Genre Position</span><h4>Closer to DRG: Survivor</h4><p>Light structure on a survivor core — not pure Vampire Survivors, not a pure mission shooter.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--teal-lt)">Monetization</span><h4>Premium + DLC</h4><p>One-time purchase, paid expansions later. No microtransactions, no power sales.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== INSPIRATIONS ===== -->
+    <section id="inspiration">
+      <div class="eyebrow">01 / Foundation</div>
+      <h2>Inspirations</h2>
+      <p class="subtext">What each reference actually contributes — and the specific lesson taken from it.</p>
+
+      <div class="panel">
+        <table>
+          <tr><th>Source</th><th>What it contributes</th><th>Specific lesson</th></tr>
+          <tr>
+            <td><b>Nuclear Strike</b><br><span class="mono" style="color:var(--dim2)">1997, PS1</span></td>
+            <td>Angled chase camera, mission-chain structure, ground target prioritization</td>
+            <td>The series' jump to 3D <i>hurt</i> readability — they had to add radar, compass, and extra cues to compensate. Treat camera readability as a first-class requirement, not polish.</td>
+          </tr>
+          <tr>
+            <td><b>Army Men: Air Attack 2</b><br><span class="mono" style="color:var(--dim2)">2000</span></td>
+            <td>Camera angle, strafe-on-shoulder-buttons</td>
+            <td>Movement and strafe were deliberately discrete inputs — strafing exists so you can keep the nose on target while repositioning.</td>
+          </tr>
+          <tr>
+            <td><b>Fire Blade</b><br><span class="mono" style="color:var(--dim2)">2002, PS2</span></td>
+            <td>Attack-helicopter power fantasy, cloak/snipe mode</td>
+            <td>Its mode-switch precision layer is worth stealing <i>in spirit</i> as a late unlock — but its split-flight-across-two-sticks layout is exactly what not to copy.</td>
+          </tr>
+          <tr>
+            <td><b>Vampire Survivors</b><br><span class="mono" style="color:var(--dim2)">2022</span></td>
+            <td>Auto-fire combat, escalation, quota spawning, weapon evolutions</td>
+            <td>Depth lives in <i>content</i> (items, evolutions), never in added controls. The control scheme stays frozen; variety comes from what runs through it.</td>
+          </tr>
+          <tr>
+            <td><b>Megabonk</b><br><span class="mono" style="color:var(--dim2)">2025</span></td>
+            <td>Proof a 3D, retro-styled survivor-like works commercially</td>
+            <td>Its portal-summons-boss mechanic is a mission objective living <i>inside</i> a survival loop — the closest existing proof-of-concept for this design.</td>
+          </tr>
+          <tr>
+            <td><b>Risk of Rain 2</b><br><span class="mono" style="color:var(--dim2)">2019</span></td>
+            <td>Credit-budget director, composition scaling</td>
+            <td>Raise the spawn cost floor over time so trash stops spawning and late game throws elites — difficulty by composition, not HP inflation.</td>
+          </tr>
+          <tr>
+            <td><b>Brotato</b><br><span class="mono" style="color:var(--dim2)">2023</span></td>
+            <td>Cost-attached upgrades</td>
+            <td>Nearly every item has a downside. That's what forces build commitment instead of "take everything."</td>
+          </tr>
+          <tr>
+            <td><b>DRG: Survivor</b><br><span class="mono" style="color:var(--dim2)">2024</span></td>
+            <td>Mission/extraction layer on a survivor core</td>
+            <td>Proves the hybrid sells — but its review gap vs. pure survivors warns that <i>too much</i> structure costs you the frictionless appeal.</td>
+          </tr>
+          <tr>
+            <td><b>HELI 100 PC</b></td>
+            <td>Aggressive aerial attackers, attack runs</td>
+            <td>Enemy helicopters should commit to attack passes and break away — never settle into circling.</td>
+          </tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== PILLARS ===== -->
+    <section id="pillars">
+      <div class="eyebrow">02 / Foundation</div>
+      <h2>Design Pillars</h2>
+      <p class="subtext">The five rules that resolve arguments. When a decision is unclear, these decide it.</p>
+
+      <div class="grid2">
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Pillar 01</span><h4>Automate repetition, preserve decisions</h4><p>Trash enemies don't deserve one aiming decision each. A SAM site does. The auto-assist handles volume; the player handles priority.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Pillar 02</span><h4>The control scheme is frozen</h4><p>Move, strafe, auto-fire, manual override, camera. That's the whole budget. Variety comes from content, never new buttons.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Pillar 03</span><h4>Difficulty by composition, not HP</h4><p>More enemies, more attackers, faster rotation, better mixes. HP and damage rise only moderately.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Pillar 04</span><h4>Readability beats spectacle</h4><p>Retro visuals stay in silhouette and texture. Anything the player must read in a firefight is modern and high-contrast.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Pillar 05</span><h4>Every upgrade costs something</h4><p>No pure-upside commons. A free run-saver is legendary-tier, not a common pick.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--danger)">Anti-Pillar</span><h4>It is not a simulator</h4><p>Fictional aircraft and weapon designations. Arcade response. No collective management, no realistic flight envelope.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== CORE LOOP ===== -->
+    <section id="loop">
+      <div class="eyebrow">03 / Foundation</div>
+      <h2>Core Loop</h2>
+      <p class="subtext">One run, start to finish. Extract and Endless both route through the Hangar before the next deploy.</p>
+
+      <svg width="100%" viewBox="0 0 440 510" role="img" style="margin-bottom:1rem;">
+        <title>Core loop diagram</title>
+        <defs>
+          <marker id="la" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b929b"/></marker>
+          <marker id="laa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#EF9F27"/></marker>
+        </defs>
+        <rect x="70" y="10" width="250" height="42" rx="8" fill="none" stroke="#2b333b" stroke-width="1.5"/>
+        <text x="195" y="36" text-anchor="middle" font-weight="600" fill="#e7e5df" font-size="14" font-family="Inter,sans-serif">Deploy</text>
+        <line x1="195" y1="52" x2="195" y2="76" stroke="#8b929b" stroke-width="1.5" marker-end="url(#la)"/>
+        <rect x="70" y="76" width="250" height="42" rx="8" fill="none" stroke="#2b333b" stroke-width="1.5"/>
+        <text x="195" y="102" text-anchor="middle" font-weight="600" fill="#e7e5df" font-size="14" font-family="Inter,sans-serif">Fight &amp; Collect XP</text>
+        <line x1="195" y1="118" x2="195" y2="142" stroke="#8b929b" stroke-width="1.5" marker-end="url(#la)"/>
+        <rect x="70" y="142" width="250" height="42" rx="8" fill="none" stroke="#2b333b" stroke-width="1.5"/>
+        <text x="195" y="168" text-anchor="middle" font-weight="600" fill="#e7e5df" font-size="14" font-family="Inter,sans-serif">Choose Upgrade</text>
+        <line x1="195" y1="184" x2="195" y2="208" stroke="#8b929b" stroke-width="1.5" marker-end="url(#la)"/>
+        <rect x="70" y="208" width="250" height="42" rx="8" fill="none" stroke="#2b333b" stroke-width="1.5"/>
+        <text x="195" y="234" text-anchor="middle" font-weight="600" fill="#e7e5df" font-size="14" font-family="Inter,sans-serif">Complete Objective</text>
+        <line x1="195" y1="250" x2="195" y2="274" stroke="#8b929b" stroke-width="1.5" marker-end="url(#la)"/>
+        <rect x="70" y="274" width="250" height="42" rx="8" fill="none" stroke="#2b333b" stroke-width="1.5"/>
+        <text x="195" y="300" text-anchor="middle" font-weight="600" fill="#e7e5df" font-size="14" font-family="Inter,sans-serif">Escalating Waves</text>
+        <line x1="195" y1="316" x2="195" y2="340" stroke="#8b929b" stroke-width="1.5" marker-end="url(#la)"/>
+        <rect x="70" y="340" width="250" height="42" rx="8" fill="none" stroke="#E24B4A" stroke-width="2"/>
+        <text x="195" y="366" text-anchor="middle" font-weight="600" fill="#E24B4A" font-size="14" font-family="Inter,sans-serif">Boss — Wave 10</text>
+        <line x1="195" y1="382" x2="195" y2="406" stroke="#8b929b" stroke-width="1.5" marker-end="url(#la)"/>
+        <rect x="70" y="406" width="250" height="52" rx="8" fill="none" stroke="#2b333b" stroke-width="1.5"/>
+        <text x="195" y="428" text-anchor="middle" font-weight="600" fill="#e7e5df" font-size="14" font-family="Inter,sans-serif">Extract or Endless</text>
+        <text x="195" y="446" text-anchor="middle" fill="#8b929b" font-size="11.5" font-family="Inter,sans-serif">→ Hangar meta progression</text>
+        <path d="M320,432 C 395,432 395,31 320,31" fill="none" stroke="#EF9F27" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#laa)"/>
+        <text x="418" y="240" text-anchor="middle" fill="#8b929b" font-size="11" font-family="JetBrains Mono,monospace" transform="rotate(90 418 240)">NEW RUN</text>
+      </svg>
+
+      <h3>Run timeline</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Time</th><th>What should be happening</th></tr>
+          <tr><td class="mono">0:00–0:30</td><td>Already firing. No menu friction — the auto-cannon engages the first infantry cluster immediately.</td></tr>
+          <tr><td class="mono">0:30–2:00</td><td>First upgrade choice. Build identity starts forming.</td></tr>
+          <tr><td class="mono">2:00–3:00</td><td>First objective complete. First "that combo is strong" moment.</td></tr>
+          <tr><td class="mono">3:00–4:00</td><td>Air enemies enter. Composition visibly changes, not just counts.</td></tr>
+          <tr><td class="mono">4:00–5:00</td><td>Boss. Full build expression, escalating spectacle.</td></tr>
+          <tr><td class="mono">End</td><td>Salvage banked regardless of outcome. Failure is progress, not a reset.</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== CONTROLS ===== -->
+    <section id="controls">
+      <div class="eyebrow">04 / Player Systems</div>
+      <h2>Controls</h2>
+      <p class="subtext">The invariant rule: left stick controls where the helicopter <i>moves</i>. Right stick controls where the weapons <i>attack</i>. The right stick never drives roll or pitch.</p>
+
+      <svg width="100%" viewBox="0 0 660 300" role="img" style="margin-bottom:1rem;">
+        <title>Controller layout</title>
+        <rect x="185" y="105" width="290" height="125" rx="54" fill="none" stroke="#2b333b" stroke-width="1"/>
+        <rect x="128" y="124" width="96" height="163" rx="43" fill="none" stroke="#2b333b" stroke-width="1"/>
+        <rect x="436" y="124" width="96" height="163" rx="43" fill="none" stroke="#2b333b" stroke-width="1"/>
+        <circle cx="220" cy="206" r="34" fill="none" stroke="#2b333b" stroke-width="1"/>
+        <circle cx="220" cy="206" r="19" fill="#1D9E75"/>
+        <text x="220" y="211" text-anchor="middle" fill="#12161a" font-size="11" font-weight="700" font-family="JetBrains Mono,monospace">LS</text>
+        <circle cx="440" cy="206" r="34" fill="none" stroke="#2b333b" stroke-width="1"/>
+        <circle cx="440" cy="206" r="19" fill="#D85A30"/>
+        <text x="440" y="211" text-anchor="middle" fill="#12161a" font-size="11" font-weight="700" font-family="JetBrains Mono,monospace">RS</text>
+        <rect x="148" y="90" width="86" height="22" rx="11" fill="#7C5CBF"/>
+        <text x="191" y="105" text-anchor="middle" fill="#fff" font-size="11" font-weight="600" font-family="JetBrains Mono,monospace">LB</text>
+        <rect x="426" y="90" width="86" height="22" rx="11" fill="#7C5CBF"/>
+        <text x="469" y="105" text-anchor="middle" fill="#fff" font-size="11" font-weight="600" font-family="JetBrains Mono,monospace">RB</text>
+        <rect x="426" y="62" width="86" height="22" rx="11" fill="#EF9F27"/>
+        <text x="469" y="77" text-anchor="middle" fill="#12161a" font-size="11" font-weight="600" font-family="JetBrains Mono,monospace">RT</text>
+        <rect x="148" y="62" width="86" height="22" rx="11" fill="none" stroke="#2b333b" stroke-width="1"/>
+        <text x="191" y="77" text-anchor="middle" fill="#5c636c" font-size="10" font-family="JetBrains Mono,monospace">LT (camera)</text>
+      </svg>
+
+      <div class="legend">
+        <div class="legend-item"><div class="sw" style="background:#1D9E75;border-radius:50%"></div><div><div class="lb">Movement</div><div class="ld">Physics thrust, momentum, auto-bank</div></div></div>
+        <div class="legend-item"><div class="sw" style="background:#D85A30;border-radius:50%"></div><div><div class="lb">Weapon intent</div><div class="ld">Target priority / manual override</div></div></div>
+        <div class="legend-item"><div class="sw" style="background:#7C5CBF"></div><div><div class="lb">Strafe</div><div class="ld">Lateral movement without turning</div></div></div>
+        <div class="legend-item"><div class="sw" style="background:#EF9F27"></div><div><div class="lb">Focus fire</div><div class="ld">Force gun to current reticle target</div></div></div>
+      </div>
+
+      <h3>Full mapping</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Action</th><th>Controller</th><th>Keyboard / Mouse</th><th>Effect</th></tr>
+          <tr><td>Move</td><td class="mono">Left Stick</td><td class="mono">WASD</td><td>Accelerates across the ground plane; body banks and pitches automatically</td></tr>
+          <tr><td>Strafe</td><td class="mono">LB / RB</td><td class="mono">Q / E</td><td>Translate laterally <b>without</b> changing facing — keeps the nose on target</td></tr>
+          <tr><td>Aim / priority</td><td class="mono">Right Stick</td><td class="mono">Mouse</td><td>Turret rotates; body does <b>not</b> roll. Overrides auto-target weighting</td></tr>
+          <tr><td>Focus fire</td><td class="mono">RT</td><td class="mono">LMB</td><td>Forces the gun onto the reticle target while held</td></tr>
+          <tr><td>Secondary</td><td class="mono">RB (tap)</td><td class="mono">RMB</td><td>Fires rockets / missiles — manual by default</td></tr>
+          <tr><td>Countermeasure</td><td class="mono">B / Circle</td><td class="mono">Shift</td><td>Flares — breaks SAM lock</td></tr>
+          <tr><td>Camera orbit</td><td class="mono">Hold LT + RS</td><td class="mono">Hold MMB + move</td><td>360° horizontal orbit; vertical angle stays locked</td></tr>
+          <tr><td>Recenter camera</td><td class="mono">R3</td><td class="mono">C</td><td>Snap camera back behind flight heading</td></tr>
+        </table>
+      </div>
+
+      <div class="callout">
+        <b>Why the right stick can't also bank the helicopter:</b> if aiming right also rolls the airframe right, the helicopter starts translating right, which moves the target on screen, which makes the player correct their aim, which rolls again. That's a coupled feedback loop. Keeping aim and roll on separate systems is what makes the whole scheme work.
+      </div>
+    </section>
+
+    <!-- ===== FLIGHT & CAMERA ===== -->
+    <section id="flight">
+      <div class="eyebrow">05 / Player Systems</div>
+      <h2>Flight &amp; Camera</h2>
+      <p class="subtext">Simulation-inspired response, arcade intent. The player says "go northeast fast" — the game decides the bank, pitch, and damping to produce it.</p>
+
+      <div class="grid2">
+        <div class="panel-plain">
+          <h4 style="font-family:var(--display);font-size:16px;margin:0 0 .6rem;">Flight parameters</h4>
+          <table>
+            <tr><td>Max speed</td><td class="mono" style="color:var(--amber)">38 m/s (137 KPH)</td></tr>
+            <tr><td>Acceleration</td><td class="mono" style="color:var(--amber)">42 m/s²</td></tr>
+            <tr><td>Strafe speed</td><td class="mono" style="color:var(--amber)">28 m/s</td></tr>
+            <tr><td>Altitude range</td><td class="mono" style="color:var(--amber)">2.6m – 26m</td></tr>
+            <tr><td>Max yaw rate</td><td class="mono" style="color:var(--amber)">3.2 rad/s</td></tr>
+            <tr><td>Visual bank</td><td class="mono" style="color:var(--amber)">20–34°</td></tr>
+            <tr><td>Visual pitch</td><td class="mono" style="color:var(--amber)">−16° fwd / +11° rev</td></tr>
+          </table>
+        </div>
+        <div class="panel-plain">
+          <h4 style="font-family:var(--display);font-size:16px;margin:0 0 .6rem;">Camera parameters</h4>
+          <table>
+            <tr><td>Type</td><td class="mono" style="color:var(--coral-lt)">Angled chase, 3rd person</td></tr>
+            <tr><td>Downward angle</td><td class="mono" style="color:var(--coral-lt)">~58–62°</td></tr>
+            <tr><td>Vertical orbit</td><td class="mono" style="color:var(--coral-lt)">Locked</td></tr>
+            <tr><td>Horizontal orbit</td><td class="mono" style="color:var(--coral-lt)">360°, player-controlled</td></tr>
+            <tr><td>Look-ahead</td><td class="mono" style="color:var(--coral-lt)">Velocity-weighted</td></tr>
+            <tr><td>Aim-yaw follow</td><td class="mono" style="color:var(--coral-lt)">Heavily damped</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>Altitude is automatic by default.</b> Terrain-following via a spring-damper controller frees a whole input dimension for combat. Keep manual trim as an <i>optional</i> layer for diving under SAM radar — but the game must be fully playable with zero altitude input.
+      </div>
+
+      <div class="callout warn">
+        <b>Camera readability is the known failure mode.</b> The original Strike series' move to 3D made the games harder to read, not easier — they compensated with radar, compass, and extra audio cues. Every camera freedom you add gets checked against this.
+      </div>
+    </section>
+
+    <!-- ===== AIMING ===== -->
+    <section id="aiming">
+      <div class="eyebrow">06 / Player Systems</div>
+      <h2>Aiming &amp; Targeting</h2>
+      <p class="subtext">Auto-assist by default, manual override on input, smooth return to auto. The player never toggles a mode — the controls form a continuum.</p>
+
+      <svg width="100%" viewBox="0 0 660 190" role="img" style="margin-bottom:1rem;">
+        <title>Aim state flow</title>
+        <defs><marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b929b"/></marker></defs>
+        <rect x="20" y="60" width="160" height="66" rx="8" fill="none" stroke="#1D9E75" stroke-width="2"/>
+        <text x="100" y="86" text-anchor="middle" fill="#4bc79a" font-size="12.5" font-weight="600" font-family="Inter,sans-serif">STICK IDLE</text>
+        <text x="100" y="105" text-anchor="middle" fill="#8b929b" font-size="11" font-family="Inter,sans-serif">Computer picks target</text>
+        <line x1="180" y1="93" x2="240" y2="93" stroke="#8b929b" stroke-width="1.5" marker-end="url(#fa)"/>
+        <text x="210" y="84" text-anchor="middle" fill="#5c636c" font-size="9.5" font-family="JetBrains Mono,monospace">push</text>
+        <rect x="240" y="60" width="160" height="66" rx="8" fill="none" stroke="#D85A30" stroke-width="2"/>
+        <text x="320" y="86" text-anchor="middle" fill="#F0997B" font-size="12.5" font-weight="600" font-family="Inter,sans-serif">STICK ACTIVE</text>
+        <text x="320" y="105" text-anchor="middle" fill="#8b929b" font-size="11" font-family="Inter,sans-serif">Player intent dominates</text>
+        <line x1="400" y1="93" x2="460" y2="93" stroke="#8b929b" stroke-width="1.5" marker-end="url(#fa)"/>
+        <text x="430" y="84" text-anchor="middle" fill="#5c636c" font-size="9.5" font-family="JetBrains Mono,monospace">release</text>
+        <rect x="460" y="60" width="180" height="66" rx="8" fill="none" stroke="#2b333b" stroke-width="1.5"/>
+        <text x="550" y="86" text-anchor="middle" fill="#e7e5df" font-size="12.5" font-weight="600" font-family="Inter,sans-serif">SETTLE 0.25s</text>
+        <text x="550" y="105" text-anchor="middle" fill="#8b929b" font-size="11" font-family="Inter,sans-serif">Hold target, then fade</text>
+        <path d="M550,126 C 550,165 100,165 100,130" fill="none" stroke="#8b929b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#fa)"/>
+      </svg>
+
+      <h3>Target scoring — never use closest-enemy</h3>
+      <div class="callout warn">
+        <b>The bug this prevents:</b> with a distance-only check, the gun will happily shoot nearby infantry while a SAM site locks you. Objective value is what makes a low-threat, high-priority target still get picked.
+      </div>
+
+      <div class="panel">
+        <table>
+          <tr><th>Factor</th><th>Weight — stick idle</th><th>Weight — stick active</th></tr>
+          <tr><td>Angle agreement</td><td class="mono">10%</td><td class="mono" style="color:var(--amber)">50%</td></tr>
+          <tr><td>Threat level</td><td class="mono" style="color:var(--amber)">30%</td><td class="mono">20%</td></tr>
+          <tr><td>Distance</td><td class="mono">25%</td><td class="mono">12%</td></tr>
+          <tr><td>Objective importance</td><td class="mono">20%</td><td class="mono">10%</td></tr>
+          <tr><td>Target persistence</td><td class="mono">15%</td><td class="mono">8%</td></tr>
+          <tr><td>Weapon suitability</td><td class="mono" colspan="2">modifier, both states</td></tr>
+        </table>
+      </div>
+
+      <div class="grid2">
+        <div class="panel-plain">
+          <h4 style="font-family:var(--display);font-size:15px;margin:0 0 .5rem;">Threat values</h4>
+          <table>
+            <tr><td>Infantry Cluster</td><td class="mono">1</td></tr>
+            <tr><td>Tank</td><td class="mono">3</td></tr>
+            <tr><td>SAM / AA Site</td><td class="mono">5</td></tr>
+            <tr><td>Hunter Helicopter</td><td class="mono">5</td></tr>
+            <tr><td>Radar Station</td><td class="mono">2</td></tr>
+            <tr><td>Archon (boss)</td><td class="mono">10</td></tr>
+          </table>
+        </div>
+        <div class="panel-plain">
+          <h4 style="font-family:var(--display);font-size:15px;margin:0 0 .5rem;">Objective values</h4>
+          <table>
+            <tr><td>Radar Station (alive)</td><td class="mono" style="color:var(--amber)">8</td></tr>
+            <tr><td>SAM / AA Site</td><td class="mono" style="color:var(--amber)">6</td></tr>
+            <tr><td>Everything else</td><td class="mono">1</td></tr>
+          </table>
+          <p style="font-size:12px;color:var(--dim);margin-top:.7rem;">Persistence: once locked, a target keeps a flat bonus for <b style="color:var(--text)">150ms</b> before a competitor can overtake it. Prevents flicker.</p>
+        </div>
+      </div>
+
+      <h3>Behavior by density</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Enemies alive</th><th>Targeting behavior</th></tr>
+          <tr><td class="mono">Under 10</td><td>Full individual scoring, precise switching</td></tr>
+          <tr><td class="mono">10–30</td><td>Same scoring; bracket only the top-scored target, not every candidate</td></tr>
+          <tr><td class="mono">30+</td><td>Common enemies become <b>aim-sector</b> targeting — the computer picks anything roughly in the aimed direction. SAM, Radar, Hunter, and Boss stay individually targetable <b>regardless of density</b></td></tr>
+        </table>
+      </div>
+
+      <h3>Telemetry to build alongside, not retrofit</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Metric</th><th>What it tells you</th></tr>
+          <tr><td><b>Auto-Target Rejection Rate</b><br><span style="color:var(--dim);font-size:12px;">% of auto-picks overridden within 0.5s</span></td><td>The clearest signal available for whether your scoring weights match player intent. Put it at the top of the dashboard.</td></tr>
+          <tr><td><b>Simultaneous Flight/Aim Rate</b><br><span style="color:var(--dim);font-size:12px;">% of combat time both sticks active</span></td><td>Near 0% means auto isn't trusted or isn't needed. Near 100% means auto isn't smart enough. You want deliberate spikes around threats.</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== WEAPONS ===== -->
+    <section id="weapons">
+      <div class="eyebrow">07 / Player Systems</div>
+      <h2>Weapons</h2>
+      <p class="subtext">Different weapon classes get different automation levels — that's what keeps auto-fire from erasing the helicopter fantasy. Fictional designations throughout.</p>
+
+      <div class="panel">
+        <table>
+          <tr><th>Weapon</th><th>Automation</th><th>Stats</th><th>Best against</th></tr>
+          <tr>
+            <td><b>30mm Chin-Mounted Chaingun</b><br><span class="pill p-amber">PRIMARY</span></td>
+            <td>Automatic</td>
+            <td class="mono">11.5 rds/sec<br>Heat gauge, 2.5s lockout</td>
+            <td>Fast air targets, infantry</td>
+          </tr>
+          <tr>
+            <td><b>Guided Rocket &amp; Missile Pods</b><br><span class="pill p-coral">SECONDARY</span></td>
+            <td>Manual + soft lock</td>
+            <td class="mono">45 dmg, 3.2m splash<br>0.95s lock time</td>
+            <td>Tanks, Radar, SAM, grouped ground</td>
+          </tr>
+          <tr>
+            <td><b>Thermal Countermeasure Flares</b><br><span class="pill p-teal">DEFENSE</span></td>
+            <td>Manual, reactive</td>
+            <td class="mono">Breaks lock<br>Scrambles radar 3.5s</td>
+            <td>Escaping a SAM lock — no offensive use</td>
+          </tr>
+          <tr>
+            <td><b>Railgun / Laser</b><br><span class="pill p-dim">LATE GAME</span></td>
+            <td>Manual, precision</td>
+            <td class="mono">High single-target<br>No splash</td>
+            <td>Anti-armor, boss core</td>
+          </tr>
+        </table>
+      </div>
+
+      <p style="font-size:13px;color:var(--dim);">No hard immunities anywhere — these are best-fits, not requirements. The weapon suitability modifier in the target scorer is a nudge, not a filter.</p>
+    </section>
+
+    <!-- ===== ENEMIES ===== -->
+    <section id="enemies">
+      <div class="eyebrow">08 / Opposition</div>
+      <h2>Enemy Roster</h2>
+      <p class="subtext">Frozen until it's fun. Do not expand this list before the first playable slice is validated.</p>
+
+      <div class="grid3" style="margin-bottom:1rem;">
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Ground · Threat 1</span><h4>Infantry Cluster</h4><p>3–6 soldiers, 1.2 dmg/shot in 3–5 round bursts. Flock pressure, no sniper accuracy.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Ground · Threat 3</span><h4>Tank</h4><p>12 dmg cannon shell. Turret tracks independently of chassis. Not a bullet sponge.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Ground · Threat 5</span><h4>SAM / AA Site</h4><p>22 dmg guided missile, 1.4s lock with audio alarm. Flares or cover required.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--coral-lt)">Air · Threat 5</span><h4>Hunter Helicopter</h4><p>Flanks at 18 m/s. Commits to attack runs, breaks away, repositions. Never circles.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--dim)">Objective · Threat 2</span><h4>Radar Station</h4><p>Boosts nearby SAM lock speed +60% and accelerates reinforcements until destroyed.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--danger)">Boss · Threat 10</span><h4>Archon Gunship</h4><p>Three phases, unique heavy model — not a scaled-up Hunter.</p></div>
+      </div>
+
+      <h3>Two behavior models</h3>
+      <svg width="100%" viewBox="0 0 660 330" role="img" style="margin-bottom:.75rem;">
+        <title>Ground turret vs air hunter behavior</title>
+        <defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D85A30"/></marker></defs>
+        <ellipse cx="160" cy="230" rx="105" ry="36" fill="none" stroke="#EF9F27" stroke-width="2" stroke-dasharray="7 6"/>
+        <line x1="160" y1="230" x2="330" y2="292" stroke="#EF9F27" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.55"/>
+        <polygon points="136,228 184,228 184,208 136,208" fill="#1e252b"/>
+        <polygon points="184,228 190,221 190,201 184,208" fill="#2b333b"/>
+        <polygon points="136,208 184,208 190,201 142,201" fill="#39414a" stroke="#EF9F27" stroke-width="2"/>
+        <text x="160" y="190" text-anchor="middle" fill="#8b929b" font-size="11" font-family="JetBrains Mono,monospace">GROUND — TURRET</text>
+        <path d="M470,140 Q385,185 330,292" stroke="#D85A30" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#pa)"/>
+        <line x1="470" y1="140" x2="470" y2="215" stroke="#2b333b" stroke-width="1" stroke-dasharray="2 3"/>
+        <ellipse cx="470" cy="218" rx="17" ry="6" fill="#000" fill-opacity="0.35"/>
+        <polygon points="456,132 484,132 476,140 464,140" fill="#1e252b"/>
+        <polygon points="470,112 456,132 484,132" fill="#39414a" stroke="#D85A30" stroke-width="2"/>
+        <text x="470" y="98" text-anchor="middle" fill="#8b929b" font-size="11" font-family="JetBrains Mono,monospace">AIR — HUNTER</text>
+        <text x="470" y="245" text-anchor="middle" fill="#5c636c" font-size="10" font-family="JetBrains Mono,monospace">shadow gap = altitude</text>
+        <line x1="292" y1="292" x2="368" y2="292" stroke="#2b333b" stroke-width="2"/>
+        <circle cx="330" cy="292" r="13" fill="#39414a"/>
+        <line x1="330" y1="292" x2="330" y2="272" stroke="#e7e5df" stroke-width="2"/>
+      </svg>
+
+      <div class="panel">
+        <table>
+          <tr><th></th><th>Ground — Turret</th><th>Air — Hunter</th></tr>
+          <tr><td>Model</td><td>Fixed position with a threat range</td><td>Pursues, flanks, commits to passes</td></tr>
+          <tr><td>Cycle</td><td class="mono" style="font-size:11.5px">lane → aim → fire → reload → reposition</td><td class="mono" style="font-size:11.5px">entry → approach → setup → run → break → reposition</td></tr>
+          <tr><td>Radar blip</td><td>Square</td><td>Triangle</td></tr>
+          <tr><td>Visual tell</td><td>Shadow directly beneath</td><td>Visible gap between unit and shadow</td></tr>
+          <tr><td>Cover</td><td>Blocked by buildings (LOS)</td><td>N/A</td></tr>
+          <tr><td>Player answer</td><td>Spatial — avoid the ring or kill it</td><td>Temporal — dodge the pass, punish the break-away</td></tr>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <b>The failure mode to avoid:</b> a Hunter Helicopter that settles into orbiting the player. AI prediction during the attack run must be deliberately imperfect so the player can dodge — and the unit must actually break off and re-approach from a new bearing.
+      </div>
+    </section>
+
+    <!-- ===== SPAWNING ===== -->
+    <section id="spawning">
+      <div class="eyebrow">09 / Opposition</div>
+      <h2>Enemy Spawning</h2>
+      <p class="subtext">The Vampire Survivors method, adapted for ground and air vehicles. Verified mechanics from the VS wiki, plus spawn-point placement rules.</p>
+
+      <h3>How Vampire Survivors actually does it</h3>
+      <div class="panel">
+        <table>
+          <tr><th>#</th><th>Rule</th></tr>
+          <tr><td class="mono">1</td><td><b>Initial batch on entry.</b> The screen is never empty at second zero.</td></tr>
+          <tr><td class="mono">2</td><td><b>One wave per minute.</b> Each wave defines a <i>minimum alive amount</i> and a <i>spawn interval</i>.</td></tr>
+          <tr><td class="mono">3</td><td><b>Quota top-up, not fixed spawning.</b> Below the minimum → spawn until filled. Above it → spawn only one of each type. Killing fast pulls more in; killing slow lets pressure plateau instead of death-spiralling.</td></tr>
+          <tr><td class="mono">4</td><td><b>Hard cap at 300 alive.</b> Periodic spawning stops entirely; only bosses and map events still spawn.</td></tr>
+          <tr><td class="mono">5</td><td><b>Off-screen spawn, distance despawn.</b> Bosses are exempt — they teleport back instead.</td></tr>
+        </table>
+      </div>
+
+      <div class="callout">
+        <b>This is the mechanic most clones miss.</b> Rule 3 is why VS feels relentless but never unfair. Fixed-count spawning with fixed intervals — the obvious implementation — produces a much stiffer, less responsive pressure curve.
+      </div>
+
+      <h3>The two-pool architecture</h3>
+      <svg width="100%" viewBox="0 0 660 260" role="img" style="margin-bottom:.75rem;">
+        <title>Ground quota vs air burst architecture</title>
+        <defs><marker id="sa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b929b"/></marker></defs>
+        <rect x="20" y="20" width="290" height="100" rx="8" fill="none" stroke="#EF9F27" stroke-width="2"/>
+        <text x="165" y="46" text-anchor="middle" fill="#EF9F27" font-size="13" font-weight="700" font-family="Inter,sans-serif">GROUND DIRECTOR</text>
+        <text x="165" y="68" text-anchor="middle" fill="#e7e5df" font-size="12" font-family="Inter,sans-serif">Quota top-up · constant density</text>
+        <text x="165" y="88" text-anchor="middle" fill="#8b929b" font-size="11" font-family="Inter,sans-serif">min_alive_quota + spawn_interval</text>
+        <text x="165" y="106" text-anchor="middle" fill="#5c636c" font-size="10.5" font-family="JetBrains Mono,monospace">the swarm layer</text>
+        <rect x="350" y="20" width="290" height="100" rx="8" fill="none" stroke="#D85A30" stroke-width="2"/>
+        <text x="495" y="46" text-anchor="middle" fill="#F0997B" font-size="13" font-weight="700" font-family="Inter,sans-serif">AIR DIRECTOR</text>
+        <text x="495" y="68" text-anchor="middle" fill="#e7e5df" font-size="12" font-family="Inter,sans-serif">Scheduled bursts · no quota</text>
+        <text x="495" y="88" text-anchor="middle" fill="#8b929b" font-size="11" font-family="Inter,sans-serif">fires at fixed second-marks</text>
+        <text x="495" y="106" text-anchor="middle" fill="#5c636c" font-size="10.5" font-family="JetBrains Mono,monospace">the pressure-spike layer</text>
+        <line x1="165" y1="120" x2="165" y2="160" stroke="#8b929b" stroke-width="1.5" marker-end="url(#sa)"/>
+        <line x1="495" y1="120" x2="495" y2="160" stroke="#8b929b" stroke-width="1.5" marker-end="url(#sa)"/>
+        <rect x="20" y="160" width="620" height="44" rx="8" fill="none" stroke="#2b333b" stroke-width="1.5"/>
+        <text x="330" y="188" text-anchor="middle" fill="#e7e5df" font-size="13" font-weight="600" font-family="Inter,sans-serif">SPAWN POINT SELECTOR — frustum check · min distance · occupancy</text>
+        <line x1="330" y1="204" x2="330" y2="228" stroke="#8b929b" stroke-width="1.5" marker-end="url(#sa)"/>
+        <text x="330" y="248" text-anchor="middle" fill="#1D9E75" font-size="12.5" font-weight="600" font-family="Inter,sans-serif">OBJECT POOL → acquire() → world</text>
+      </svg>
+
+      <div class="callout">
+        <b>Why air gets no quota:</b> a Hunter Helicopter that's always present becomes background noise. One that arrives at a known second-mark, makes two attack runs, and dies is an <i>event</i>. Ground maintains density; air creates spikes.
+      </div>
+
+      <h3>Per-wave spawn shape</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Wave</th><th>Ground quota</th><th>Interval</th><th>Air burst schedule</th></tr>
+          <tr><td class="mono">1</td><td class="mono">5</td><td class="mono">3.0s</td><td style="color:var(--dim2)">—</td></tr>
+          <tr><td class="mono">2</td><td class="mono">7</td><td class="mono">2.8s</td><td style="color:var(--dim2)">—</td></tr>
+          <tr><td class="mono">3</td><td class="mono">9</td><td class="mono">2.6s</td><td style="color:var(--dim2)">—</td></tr>
+          <tr><td class="mono">4</td><td class="mono">10</td><td class="mono">2.4s</td><td style="color:var(--dim2)">—</td></tr>
+          <tr><td class="mono">5</td><td class="mono">12</td><td class="mono">2.2s</td><td style="color:var(--dim2)">—</td></tr>
+          <tr><td class="mono">6</td><td class="mono">12</td><td class="mono">2.2s</td><td class="mono" style="color:var(--coral-lt)">1 Hunter @ 0:08</td></tr>
+          <tr><td class="mono">7</td><td class="mono">13</td><td class="mono">2.0s</td><td class="mono" style="color:var(--coral-lt)">1 @ 0:05, 1 @ 0:16</td></tr>
+          <tr><td class="mono">8</td><td class="mono">14</td><td class="mono">1.8s</td><td class="mono" style="color:var(--coral-lt)">2 @ 0:06, 1 @ 0:18</td></tr>
+          <tr><td class="mono">9</td><td class="mono">16</td><td class="mono">1.6s</td><td class="mono" style="color:var(--coral-lt)">2 @ 0:04, 2 @ 0:14</td></tr>
+          <tr><td class="mono" style="color:var(--danger)">10</td><td class="mono">6</td><td class="mono">2.5s</td><td class="mono" style="color:var(--danger)">Archon + escorts only</td></tr>
+        </table>
+      </div>
+
+      <h3>Spawn point selection rules</h3>
+      <div class="panel">
+        <table>
+          <tr><th>#</th><th>Rule</th></tr>
+          <tr><td class="mono">1</td><td>Never spawn inside the camera frustum — prefer points outside it</td></tr>
+          <tr><td class="mono">2</td><td>Minimum distance: <b>40–60m</b> for ground (outside weapon range), further for air so the Hunter has room to approach</td></tr>
+          <tr><td class="mono">3</td><td>Occupancy check — don't spawn on top of an existing unit or obstacle</td></tr>
+          <tr><td class="mono">4</td><td>Points near a live Radar Station get priority weighting during reinforcement calls</td></tr>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <b>Implementation gotcha:</b> if your spawn point pool is too sparse, the frustum check fails constantly and enemies queue up waiting for a valid point instead of spawning on schedule. Authoring enough well-distributed points matters more than the check itself.
+      </div>
+
+      <h3>Per-unit spawn behavior</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Unit</th><th>Spawn behavior</th><th>Despawn policy</th></tr>
+          <tr><td>Infantry Cluster</td><td>All 3–6 spawn together and form up before advancing — reads as a squad, not units popping in</td><td>Free beyond ~120m</td></tr>
+          <tr><td>Tank</td><td>Spawns already near a valid firing lane, so its first move is short repositioning</td><td>Beyond ~150m, <b>refund cost</b> to budget</td></tr>
+          <tr><td>SAM / AA Site</td><td>Static placement in authored positions</td><td><b>Never</b> — it's area denial</td></tr>
+          <tr><td>Radar Station</td><td>Authored position, one per run</td><td><b>Never</b> — it's an objective</td></tr>
+          <tr><td>Hunter Helicopter</td><td>Perimeter spawn at altitude, enters via SPAWN_ENTRY state</td><td><b>Never</b> — faster than the threshold anyway</td></tr>
+          <tr><td>Archon (boss)</td><td>Scripted arrival</td><td>Never — <b>teleports back</b> if outrun</td></tr>
+        </table>
+      </div>
+
+      <h3>Map events — scripted bursts outside the quota</h3>
+      <p class="subtext">VS fires these at fixed second-marks so they're learnable. They spawn <b>outside</b> the alive cap, or a full quota blocks your set piece from ever appearing.</p>
+      <div class="panel">
+        <table>
+          <tr><th>Event</th><th>Composition</th><th>Trigger</th><th>Effect on the player</th></tr>
+          <tr><td><b>Convoy</b></td><td>4–6 vehicles on a road spline</td><td class="mono">W3+, 0:10</td><td>Moving formation — rewards strafing runs, punishes hovering</td></tr>
+          <tr><td><b>Air Patrol Sweep</b></td><td>2–3 Hunters in formation</td><td class="mono">W6+, 0:08</td><td>Threat from a known bearing — teaches you to watch that horizon</td></tr>
+          <tr><td><b>Encirclement</b></td><td>8–12 infantry in a ring</td><td class="mono">W5+, 0:15, 60%</td><td>Forces you to pick a direction and punch out</td></tr>
+          <tr><td><b>Artillery Barrage</b></td><td>No units — telegraphed impact markers</td><td class="mono">W7+, repeating</td><td>Area denial without spending budget or alive-cap headroom</td></tr>
+          <tr><td><b>Reinforcement Column</b></td><td>Ground units at the road nearest the Radar</td><td class="mono">While Radar alive, 20s</td><td>Makes the objective <b>visible</b> — you see where they come from</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== DIRECTORS ===== -->
+    <section id="directors">
+      <div class="eyebrow">10 / Opposition</div>
+      <h2>Directors</h2>
+      <p class="subtext">Three separate systems. Keep them decoupled — director logic must never leak into individual enemy scripts.</p>
+
+      <div class="grid3" style="margin-bottom:1rem;">
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">System 1</span><h4>SpawnDirector</h4><p>How many enemies exist and what mix. Runs the quota/burst logic from Section 09.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--coral-lt)">System 2</span><h4>CombatDirector</h4><p>Who is <i>actively attacking</i> right now. Attack-slot economy — the readability guarantee.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--teal-lt)">System 3</span><h4>Enemy AI</h4><p>Executes the movement/attack it's been assigned. Knows nothing about budgets or slots.</p></div>
+      </div>
+
+      <h3>Attack-slot economy</h3>
+      <div class="callout">
+        <b>This is the single most important missing piece in your current build.</b> Spawn intervals and alive caps control how many enemies <i>exist</i>. Nothing yet controls how many are <i>shooting</i>. That's what the readability pillar depends on — and it's cheap: a queue plus a cooldown on units you already have.
+      </div>
+
+      <div class="panel">
+        <table>
+          <tr><th>Wave</th><th>Ground attack slots</th><th>Air attack slots</th></tr>
+          <tr><td class="mono">1–2</td><td class="mono">2</td><td class="mono">0</td></tr>
+          <tr><td class="mono">3–5</td><td class="mono">3</td><td class="mono">0</td></tr>
+          <tr><td class="mono">6–7</td><td class="mono">3</td><td class="mono">1</td></tr>
+          <tr><td class="mono">8–9</td><td class="mono">4</td><td class="mono">2</td></tr>
+          <tr><td class="mono" style="color:var(--danger)">10 (boss)</td><td class="mono">2</td><td class="mono">1</td></tr>
+        </table>
+      </div>
+
+      <div class="panel">
+        <table>
+          <tr><th>Slot state</th><th>Duration</th></tr>
+          <tr><td>ATTACK_RUN (holding a slot)</td><td class="mono">2.5–4s, weapon-dependent</td></tr>
+          <tr><td>Cooldown before re-queueing</td><td class="mono">3s minimum</td></tr>
+          <tr><td>PREPARE (queued, waiting)</td><td class="mono">Uncapped</td></tr>
+        </table>
+      </div>
+
+      <p style="font-size:13px;color:var(--dim);">With 8 aerial enemies alive: roughly 2 attacking, 2 preparing, 2 repositioning, 2 approaching. Never all 8 firing. Everything not holding a slot is visibly moving and threatening — just not shooting.</p>
+
+      <h3>Other director responsibilities</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Feature</th><th>Behavior</th></tr>
+          <tr><td>Line of sight</td><td>Enemies only fire with unblocked LOS. Buildings, silos, containers block fire and break SAM locks. Player fire — auto <b>and</b> manual — respects the same rule.</td></tr>
+          <tr><td>Multi-hit grace</td><td>Damage-throttling buffer prevents several simultaneous impacts in one frame from deleting the player's health bar.</td></tr>
+          <tr><td>Micro-lulls</td><td>After an intense push, ~3s of reduced <i>new</i> attack pressure. Existing enemies keep moving. Sync the level-up prompt into this window so upgrading never competes with getting shot.</td></tr>
+          <tr><td>Update rate</td><td>Director decision logic runs at 5–10 Hz. Only units holding an attack slot need per-frame AI. Movement interpolates smoothly regardless.</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== WAVES ===== -->
+    <section id="waves">
+      <div class="eyebrow">11 / Opposition — Interactive</div>
+      <h2>Wave Structure</h2>
+      <p class="subtext">Ground pressure builds for five waves before air enters. Drag the slider to see how budget and attack slots escalate together.</p>
+
+      <div class="panel">
+        <div class="slider-row">
+          <span class="mono" style="color:var(--dim);font-size:11.5px;">WAVE</span>
+          <input type="range" id="wave-slider" min="1" max="10" value="1">
+          <span class="wave-badge" id="wave-badge">1 / 10</span>
+        </div>
+        <div class="budget-row">
+          <div class="budget-label"><span>GROUND BUDGET</span><span id="ground-val" class="mono">40</span></div>
+          <div class="budget-track"><div class="budget-fill" id="ground-fill" style="width:0%;background:var(--amber)"></div></div>
+        </div>
+        <div class="budget-row">
+          <div class="budget-label"><span>AIR BUDGET</span><span id="air-val" class="mono">0</span></div>
+          <div class="budget-track"><div class="budget-fill" id="air-fill" style="width:0%;background:var(--coral)"></div></div>
+        </div>
+        <div class="grid2">
+          <div class="budget-label"><span>GROUND ATTACK SLOTS</span><span id="ground-slots" class="mono" style="color:var(--amber)">2</span></div>
+          <div class="budget-label"><span>AIR ATTACK SLOTS</span><span id="air-slots" class="mono" style="color:var(--coral-lt)">0</span></div>
+        </div>
+        <div id="wave-note">Introduces: <b id="wave-intro">Infantry</b></div>
+      </div>
+
+      <div class="panel">
+        <div class="timeline" id="timeline"></div>
+        <table>
+          <tr><th>Wave</th><th>Introduces</th><th>Unit costs</th></tr>
+          <tr><td class="mono">1</td><td>Infantry</td><td rowspan="10" style="vertical-align:top;font-size:12.5px;color:var(--dim);">
+            Infantry Cluster <b class="mono" style="color:var(--text)">8</b><br>
+            Tank <b class="mono" style="color:var(--text)">20</b><br>
+            SAM / AA <b class="mono" style="color:var(--text)">25</b><br>
+            Hunter Helicopter <b class="mono" style="color:var(--text)">30</b>
+            <p style="margin-top:.8rem;font-size:12px;">Difficulty scales through count, composition, and attack-rotation speed — <b style="color:var(--amber)">not</b> HP inflation.</p>
+          </td></tr>
+          <tr><td class="mono">2</td><td>Tank</td></tr>
+          <tr><td class="mono">3</td><td>Stronger ground pressure</td></tr>
+          <tr><td class="mono">4</td><td>SAM</td></tr>
+          <tr><td class="mono">5</td><td>Radar + combined ground combat</td></tr>
+          <tr><td class="mono">6</td><td>Air enemy introduced</td></tr>
+          <tr><td class="mono">7</td><td>Air + Tank + Infantry</td></tr>
+          <tr><td class="mono">8</td><td>Air + Tank + SAM</td></tr>
+          <tr><td class="mono">9</td><td>Highest combined pressure</td></tr>
+          <tr><td class="mono" style="color:var(--danger)">10</td><td style="color:var(--danger)">Archon boss</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== BOSS ===== -->
+    <section id="boss">
+      <div class="eyebrow">12 / Opposition — Interactive</div>
+      <h2>Archon Heavy Gunship</h2>
+      <p class="subtext">Unique heavy model, not a scaled-up Hunter. Drag the HP slider — phases change state at 66% and 33%.</p>
+
+      <div class="panel">
+        <svg width="100%" viewBox="0 0 480 100" role="img" id="boss-svg" style="margin-bottom:.9rem;">
+          <title>Archon Heavy Gunship damage states</title>
+          <line x1="100" y1="55" x2="380" y2="55" stroke="#5c636c" stroke-width="2"/>
+          <rect x="140" y="55" width="200" height="45" rx="14" fill="#1e252b" stroke="#8b929b" stroke-width="1.5"/>
+          <circle cx="165" cy="78" r="15" fill="#191f24" stroke="#2b333b" stroke-width="1.5"/>
+          <circle cx="315" cy="78" r="15" fill="#191f24" stroke="#2b333b" stroke-width="1.5"/>
+          <circle id="boss-core" cx="240" cy="78" r="11" fill="#3DD6E8" style="transition:fill .3s;"/>
+          <g id="smoke-left" opacity="0" style="transition:opacity .3s;">
+            <circle cx="160" cy="55" r="8" fill="#8b929b" opacity="0.5"/>
+            <circle cx="150" cy="40" r="6" fill="#8b929b" opacity="0.4"/>
+            <circle cx="168" cy="30" r="5" fill="#8b929b" opacity="0.3"/>
+          </g>
+          <g id="smoke-right" opacity="0" style="transition:opacity .3s;">
+            <circle cx="320" cy="55" r="8" fill="#8b929b" opacity="0.5"/>
+            <circle cx="330" cy="40" r="6" fill="#8b929b" opacity="0.4"/>
+            <circle cx="312" cy="30" r="5" fill="#8b929b" opacity="0.3"/>
+          </g>
+          <g id="sparks" opacity="0" style="transition:opacity .3s;">
+            <polygon points="165,78 170,68 175,78 170,88" fill="#EF9F27"/>
+            <polygon points="315,78 320,68 325,78 320,88" fill="#EF9F27"/>
+          </g>
+        </svg>
+        <div class="boss-phase-label" id="boss-phase-label" style="color:var(--cyan);">PHASE 1 — CLEAN HULL, PULSING CORE</div>
+        <input type="range" id="boss-slider" min="0" max="100" value="100" style="width:100%;accent-color:var(--danger);margin-bottom:.5rem;">
+        <div class="boss-hp-track"><div class="boss-hp-fill" id="boss-hp-fill" style="width:100%"></div></div>
+        <p id="boss-desc" style="font-size:13px;color:var(--dim);margin:0;">Orbits and fires sustained chin-cannon barrages while calling in escort Hunter helicopters.</p>
+      </div>
+
+      <div class="panel">
+        <table>
+          <tr><th>Phase</th><th>HP</th><th>Visual state</th><th>Attacks</th></tr>
+          <tr><td class="mono">1</td><td class="mono">100–66%</td><td>Glowing cyan core, clean hull</td><td>Sustained chin-cannon, calls escort Hunters</td></tr>
+          <tr><td class="mono">2</td><td class="mono">66–33%</td><td>Left engine fire, smoke, sparks</td><td>Increased speed, 4-rocket spread salvos</td></tr>
+          <tr><td class="mono" style="color:var(--danger)">3</td><td class="mono" style="color:var(--danger)">Under 33%</td><td>Both engines burning, critical damage</td><td>Rapid cannon bursts + continuous missile barrages</td></tr>
+        </table>
+      </div>
+
+      <p style="font-size:13px;color:var(--dim);">Normal enemy pressure drops to ~35–50% during the fight — already reflected in the wave 10 budget numbers.</p>
+    </section>
+
+    <!-- ===== UPGRADES ===== -->
+    <section id="upgrades">
+      <div class="eyebrow">13 / Progression — Interactive</div>
+      <h2>Upgrades</h2>
+      <p class="subtext">Three-card draft on level-up, game pauses. Every common costs something.</p>
+
+      <div class="panel">
+        <table>
+          <tr><th>Rarity</th><th>Weight</th><th>Contents</th></tr>
+          <tr><td><span class="pill p-teal">COMMON</span></td><td class="mono">70%</td><td>Base upgrades — one stat up, one stat down</td></tr>
+          <tr><td><span class="pill p-coral">RARE</span></td><td class="mono">25%</td><td>Maxed / evolution-eligible versions</td></tr>
+          <tr><td><span class="pill p-danger">LEGENDARY</span></td><td class="mono">5%</td><td>No-downside picks, 1 max per run</td></tr>
+        </table>
+      </div>
+
+      <div class="filter-row">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="primary">Primary</button>
+        <button class="filter-btn" data-filter="secondary">Secondary</button>
+        <button class="filter-btn" data-filter="passive">Passive</button>
+      </div>
+      <div class="panel">
+        <table id="upgrade-table">
+          <tr><th>Slot</th><th>Upgrade</th><th>Effect</th><th>Trade-off</th></tr>
+          <tr data-slot="primary"><td><span class="pill p-amber">PRIMARY</span></td><td>Gatling Overclock</td><td>+50% fire rate</td><td>+35% heat generation</td></tr>
+          <tr data-slot="primary"><td><span class="pill p-amber">PRIMARY</span></td><td>Armor-Piercing Rounds</td><td>+50% dmg vs. ground armor</td><td>−20% dmg vs. air</td></tr>
+          <tr data-slot="primary"><td><span class="pill p-amber">PRIMARY</span></td><td>Tracer Rounds</td><td>+25% dmg vs. air, wider cone</td><td>−10% dmg vs. ground</td></tr>
+          <tr data-slot="secondary"><td><span class="pill p-coral">SECONDARY</span></td><td>Hellfire Payload</td><td>+40% rocket damage</td><td>−15% max speed</td></tr>
+          <tr data-slot="secondary"><td><span class="pill p-coral">SECONDARY</span></td><td>Cluster Warheads</td><td>Target splits into 3 fragments</td><td>−25% direct-hit damage</td></tr>
+          <tr data-slot="secondary"><td><span class="pill p-coral">SECONDARY</span></td><td>Homing Suite</td><td>+15° lock cone</td><td>+30% lock time</td></tr>
+          <tr data-slot="secondary"><td><span class="pill p-coral">SECONDARY</span></td><td>Flak Burst</td><td>Auto-detonates near air without full lock</td><td>Useless vs. ground</td></tr>
+          <tr data-slot="passive"><td><span class="pill p-teal">PASSIVE</span></td><td>Titanium Armor</td><td>+50 max HP</td><td>−10% flight acceleration</td></tr>
+          <tr data-slot="passive"><td><span class="pill p-teal">PASSIVE</span></td><td>Afterburner Thrusters</td><td>+25% speed, +20% strafe</td><td>−1 base flare count</td></tr>
+          <tr data-slot="passive"><td><span class="pill p-teal">PASSIVE</span></td><td>Longbow Radar</td><td>+30% lock range, +25% XP magnet</td><td style="color:var(--danger)">Needs a downside — currently pure upside</td></tr>
+          <tr data-slot="passive"><td><span class="pill p-teal">PASSIVE</span></td><td>Nanite Self-Repair</td><td>Regens HP after 5s undamaged</td><td>Disabled below 25% HP</td></tr>
+        </table>
+      </div>
+
+      <h3>Evolutions</h3>
+      <p class="subtext">Two maxed upgrades combine into a tier-4 weapon. No added downside — that's the reward. <b>Build only 2 for the first content pass.</b></p>
+      <div class="panel">
+        <table>
+          <tr><th>Combine</th><th>Becomes</th><th>Effect</th></tr>
+          <tr><td class="mono">Gatling Overclock + Hellfire Payload</td><td><b>Hellfire Minigun</b></td><td>Continuous incendiary explosive rounds, zero heat buildup</td></tr>
+          <tr><td class="mono">Armor-Piercing + Titanium Armor</td><td><b>Siege Cannon</b></td><td>High-caliber AP shells with massive splash</td></tr>
+          <tr><td class="mono">Longbow Radar + Flares</td><td><b>Interceptor Array</b></td><td>Automatic point-defense — shoots down incoming missiles</td></tr>
+          <tr><td class="mono">Cluster Warheads + Afterburner</td><td><b>Inferno Swarm</b></td><td>8-missile homing swarm per launch — the intended screen-clear moment</td></tr>
+        </table>
+      </div>
+
+      <h3>Legendaries</h3>
+      <div class="grid3">
+        <div class="panel-plain card"><span class="role" style="color:var(--danger)">LEGENDARY</span><h4>Overdrive Core</h4><p>All weapons +15% damage, all cooldowns −10%</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--danger)">LEGENDARY</span><h4>Ghost Rotor</h4><p>Immune to the first hit every 12s</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--danger)">LEGENDARY</span><h4>Emergency Revive</h4><p>Survive a fatal crash once per run at 30% HP</p></div>
+      </div>
+    </section>
+
+    <!-- ===== META ===== -->
+    <section id="meta">
+      <div class="eyebrow">14 / Progression</div>
+      <h2>Meta Progression — The Hangar</h2>
+      <p class="subtext">Salvage is banked between runs and spent permanently. Even a failed run is progress.</p>
+
+      <div class="grid3">
+        <div class="panel-plain card"><h4>Reinforced Hull</h4><p>Permanently increases starting max HP</p></div>
+        <div class="panel-plain card"><h4>Tuned Turbines</h4><p>Permanently increases top speed and acceleration</p></div>
+        <div class="panel-plain card"><h4>Expanded Ammo Bays</h4><p>Permanently increases rocket capacity and flare count</p></div>
+        <div class="panel-plain card"><h4>Magnetic Harvester</h4><p>Permanently expands XP suction radius</p></div>
+        <div class="panel-plain card"><h4>Extraction Insurance</h4><p>Retains 50% of salvage even if destroyed before extraction</p></div>
+        <div class="panel-plain card"><h4>Second Loadout Slot</h4><p>Start runs with two weapons instead of one</p></div>
+        <div class="panel-plain card"><h4>Veteran's Instinct</h4><p>Upgrade cards show trade-off numbers before you pick</p></div>
+        <div class="panel-plain card"><h4>Scavenger Rig</h4><p>Increases salvage yield per run</p></div>
+        <div class="panel-plain card"><h4>Cosmetic Skins</h4><p>Zero gameplay impact — long-tail unlock goals</p></div>
+      </div>
+
+      <h3>Post-boss choice</h3>
+      <div class="grid2">
+        <div class="panel-plain card"><span class="role" style="color:var(--teal-lt)">Option A</span><h4>Extract Safely</h4><p>Bank credits and salvage, secure permanent rewards, victory medal, return to Hangar.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--danger)">Option B</span><h4>Endless Overdrive</h4><p>Continue at Wave 11+, keep your build, escalating score multiplier and harder compositions. Scales via pressure, not HP.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== ENVIRONMENT ===== -->
+    <section id="environment">
+      <div class="eyebrow">15 / Progression</div>
+      <h2>Environment — Desert Town</h2>
+      <p class="subtext">The map is a combat system, not a backdrop. Cover geometry is what makes target prioritization mean something.</p>
+
+      <div class="panel">
+        <table>
+          <tr><th>Zone</th><th>Contents</th><th>Combat role</th></tr>
+          <tr><td><b>Town center</b></td><td>14 stucco buildings, compound walls, fuel silos, shipping containers</td><td>Dynamic cover — blocks bullets, breaks SAM locks. The ground-fight space.</td></tr>
+          <tr><td><b>Highways &amp; alleys</b></td><td>Paved road corridors</td><td>Low-altitude strafing runs; convoy spline routes</td></tr>
+          <tr><td><b>Oasis &amp; perimeter</b></td><td>Palm groves, rolling dunes</td><td>Open space — the air-dogfight arena against Hunters</td></tr>
+        </table>
+      </div>
+
+      <div class="callout">
+        <b>World scale and combat range are separate variables.</b> Scale the visual world ~1.4–1.6× so buildings feel large and the helicopter feels small — without proportionally increasing enemy weapon ranges.
+      </div>
+
+      <h3>Art direction</h3>
+      <div class="grid2">
+        <div class="panel-plain card"><span class="role" style="color:var(--amber)">Keep Retro</span><h4>Silhouette &amp; texture</h4><p>Chunky low-poly vehicles and buildings, low-res textures, flat vertex-lit surfaces, strong readable shapes.</p></div>
+        <div class="panel-plain card"><span class="role" style="color:var(--coral-lt)">Keep Modern</span><h4>Anything you must read</h4><p>Health bars, reticles, tracer colors, explosion VFX, target brackets — all high-contrast and modern. Never let nostalgia degrade combat readability.</p></div>
+      </div>
+    </section>
+
+    <!-- ===== PERFORMANCE ===== -->
+    <section id="performance">
+      <div class="eyebrow">16 / Build</div>
+      <h2>Performance</h2>
+      <p class="subtext">Where 2D survivor assumptions break. Godot community data is unambiguous on this.</p>
+
+      <div class="callout warn">
+        <b>Physics is the bottleneck, not rendering.</b> A Godot 4.2 report found ~300 enemies with physics bodies and pathfinding dropping below 15 FPS — unplayable. The community's standard diagnosis for enemy-hell slowdown is <b>collision pairs</b>, which scale non-linearly with entity count.
+      </div>
+
+      <h3>Realistic alive caps for 3D vehicles</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Entity</th><th>Simultaneous cap</th><th>Why</th></tr>
+          <tr><td>Infantry</td><td class="mono" style="color:var(--amber)">40–60</td><td>Simple, no LOS checks of their own</td></tr>
+          <tr><td>Tanks</td><td class="mono" style="color:var(--amber)">12–20</td><td>Collision + turret + LOS raycasts</td></tr>
+          <tr><td>SAM sites</td><td class="mono" style="color:var(--amber)">4–6</td><td>Static but raycast-heavy</td></tr>
+          <tr><td>Hunter Helicopters</td><td class="mono" style="color:var(--amber)">4–8</td><td>Full 3D flight AI</td></tr>
+          <tr><td><b>Total, all types</b></td><td class="mono" style="color:var(--danger)"><b>~60–80</b></td><td>About a quarter of VS's 300 — and that's fine. A tank reads as far more present than a bat.</td></tr>
+        </table>
+      </div>
+
+      <h3>Object pooling is mandatory</h3>
+      <p class="subtext">The problem with <code>instantiate()</code> isn't average cost — it's the <b>spike</b>. Every call allocates the node tree, resolves the script, and registers with the scene tree. Spawn forty enemies in one frame and that entire cost lands in a single <code>_process</code>, exactly when the screen is already busy.</p>
+
+      <pre><span class="cm"># autoload/EnemyPool.gd</span>
+<span class="kw">extends</span> Node
+
+<span class="kw">var</span> _pools: Dictionary = {}   <span class="cm"># type -> Array[Node3D]</span>
+<span class="kw">var</span> _scenes: Dictionary = {}  <span class="cm"># type -> PackedScene</span>
+
+<span class="kw">func</span> prewarm(enemy_type: String, count: int) -> <span class="kw">void</span>:
+    <span class="cm"># Spread prewarm across frames — do NOT block the load screen.</span>
+    <span class="cm"># A user reported 500x8 prewarm taking 20+ seconds at startup.</span>
+    <span class="kw">for</span> i <span class="kw">in</span> count:
+        <span class="kw">var</span> e = _scenes[enemy_type].instantiate()
+        e.process_mode = Node.PROCESS_MODE_DISABLED
+        e.visible = <span class="kw">false</span>
+        add_child(e)
+        _pools[enemy_type].append(e)
+        <span class="kw">if</span> i % 5 == 0:
+            <span class="kw">await</span> get_tree().process_frame
+
+<span class="kw">func</span> acquire(enemy_type: String) -> Node3D:
+    <span class="kw">for</span> e <span class="kw">in</span> _pools[enemy_type]:
+        <span class="kw">if</span> <span class="kw">not</span> e.visible:
+            e.reset()          <span class="cm"># rule 1: every poolable owns reset()</span>
+            e.visible = <span class="kw">true</span>
+            e.process_mode = Node.PROCESS_MODE_INHERIT
+            <span class="kw">return</span> e
+    <span class="cm"># rule 2: never return null — grow instead</span>
+    <span class="kw">var</span> fresh = _scenes[enemy_type].instantiate()
+    add_child(fresh)
+    _pools[enemy_type].append(fresh)
+    fresh.reset()
+    <span class="kw">return</span> fresh
+
+<span class="kw">func</span> release(e: Node3D) -> <span class="kw">void</span>:
+    e.visible = <span class="kw">false</span>
+    e.process_mode = Node.PROCESS_MODE_DISABLED
+    e.global_position = Vector3(0, -1000, 0)</pre>
+
+      <h3>Three more optimizations</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Optimization</th><th>Why</th></tr>
+          <tr><td><b>Aggressive collision layers</b></td><td>Infantry should not collide with infantry. Put trash on a layer that only checks player weapons and terrain — directly attacks the collision-pairs problem.</td></tr>
+          <tr><td><b>Don't pathfind for most units</b></td><td>The 300-enemy/15-FPS report specifically blamed pathfinding. Infantry can use simple steering with local avoidance; reserve real navigation for tanks finding firing lanes.</td></tr>
+          <tr><td><b>Tier your AI update rate</b></td><td>Only units holding an attack slot need per-frame logic. Everything else thinks at 5 Hz. Movement interpolates smoothly regardless.</td></tr>
+        </table>
+      </div>
+
+      <div class="callout">
+        <b>Never sacrifice player responsiveness to hide a performance problem.</b> Throttle AI and director logic instead — movement stays per-frame, always.
+      </div>
+    </section>
+
+    <!-- ===== IMPLEMENTATION ===== -->
+    <section id="implementation">
+      <div class="eyebrow">17 / Build — Interactive</div>
+      <h2>Step-by-Step Implementation</h2>
+      <p class="subtext">Each phase answers one question. Do not skip ahead — a phase that "should work" and a phase you've actually flown are different things. Click to check off.</p>
+
+      <div class="panel" id="step-list">
+        <label class="step-item"><input type="checkbox"><span class="step-num">00</span><div class="step-body"><div class="step-title">Project setup</div><div class="step-q">Scene structure, autoload singletons as stubs, version control. No gameplay.</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">01</span><div class="step-body"><div class="step-title">Movement &amp; camera</div><div class="step-q">Is flying fun with zero enemies and zero combat in the scene?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">02</span><div class="step-body"><div class="step-title">Auto-assist aim + 2 ground enemies</div><div class="step-q">Does the auto/override handoff feel smooth? Does strafing past a tank keep the gun on target without turning?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">03</span><div class="step-body"><div class="step-title">Full ground roster + LOS/cover</div><div class="step-q">Can you actually hide from a tank by ducking behind a building?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">04</span><div class="step-body"><div class="step-title">Object pool</div><div class="step-q">Does spawning 20 enemies in one frame cause a visible hitch? (Do this before more enemy types, not after.)</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">05</span><div class="step-body"><div class="step-title">Quota spawning + spawn points</div><div class="step-q">Does killing fast pull more enemies in? Do spawns appear off-screen at a fair distance?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">06</span><div class="step-body"><div class="step-title">CombatDirector attack slots</div><div class="step-q">With 10 enemies alive, are only 2–3 actually firing? Is the screen readable?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">07</span><div class="step-body"><div class="step-title">Air enemies + attack-run AI</div><div class="step-q">Does the Hunter ever settle into circling instead of committing to passes? Fix that before moving on.</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">08</span><div class="step-body"><div class="step-title">XP, leveling, 3-card draft</div><div class="step-q">Do the trade-offs produce genuine build decisions, or is one pick always correct?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">09</span><div class="step-body"><div class="step-title">Full wave progression</div><div class="step-q">Does the difficulty curve feel like escalation or like a wall?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">10</span><div class="step-body"><div class="step-title">Boss encounter</div><div class="step-q">Do the phase transitions read clearly from the chase camera?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">11</span><div class="step-body"><div class="step-title">Map events</div><div class="step-q">Start with Convoy and Air Patrol Sweep only. Do they feel like set pieces or like noise?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">12</span><div class="step-body"><div class="step-title">Evolutions + legendaries</div><div class="step-q">Does Inferno Swarm actually feel disproportionate, or just messy?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">13</span><div class="step-body"><div class="step-title">Extract/Endless + Hangar</div><div class="step-q">Does a failed run still feel like progress?</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">14</span><div class="step-body"><div class="step-title">Telemetry</div><div class="step-q">Auto-Target Rejection Rate and Simultaneous Flight/Aim Rate — build alongside, tune the scorer against real data.</div></div></label>
+        <label class="step-item"><input type="checkbox"><span class="step-num">15</span><div class="step-body"><div class="step-title">Polish pass</div><div class="step-q">VFX, audio, scale calibration, camera tuning — only after everything above already feels good on its own.</div></div></label>
+      </div>
+
+      <div class="callout warn">
+        <b>Nothing here persists.</b> This checklist resets when you close the file — it's a working scratchpad per session, not a tracker.
+      </div>
+
+      <h3>Current build status</h3>
+      <div class="panel">
+        <table>
+          <tr><th>Phase</th><th>Status</th></tr>
+          <tr><td>00 Project setup</td><td><span class="pill p-teal">DONE</span></td></tr>
+          <tr><td>01 Movement &amp; camera</td><td><span class="pill p-teal">DONE</span></td></tr>
+          <tr><td>02 Auto-assist aim</td><td><span class="pill p-danger">NOT STARTED</span></td></tr>
+          <tr><td>03 LOS/cover</td><td><span class="pill p-danger">NOT STARTED</span></td></tr>
+          <tr><td>04 Object pool</td><td><span class="pill p-danger">NOT STARTED</span></td></tr>
+          <tr><td>05 Quota spawning</td><td><span class="pill p-amber">PARTIAL — fixed-count, needs quota conversion</span></td></tr>
+          <tr><td>06 Attack slots</td><td><span class="pill p-danger">NOT STARTED — highest priority</span></td></tr>
+          <tr><td>07 Air AI</td><td><span class="pill p-amber">PARTIAL — exists as wave data only</span></td></tr>
+          <tr><td>08 XP &amp; upgrades</td><td><span class="pill p-danger">NOT STARTED</span></td></tr>
+          <tr><td>09 Wave progression</td><td><span class="pill p-teal">DONE</span></td></tr>
+          <tr><td>10 Boss</td><td><span class="pill p-amber">PARTIAL — spawn entry only, no phases</span></td></tr>
+          <tr><td>13 Extract/Hangar</td><td><span class="pill p-amber">PARTIAL — end screens exist</span></td></tr>
+          <tr><td>15 Polish</td><td><span class="pill p-teal">AHEAD OF SCHEDULE</span></td></tr>
+        </table>
+      </div>
+
+      <div class="callout">
+        <b>Recommended next action:</b> the attack-slot system (phase 06). Everything built so far controls how many enemies <i>exist</i>; nothing controls how many are <i>shooting</i>. It's the cheapest remaining system and the one the readability pillar depends on.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>HELI-STRIKE MASTER DOCUMENT — COMPILED FROM PROJECT BRIEFS, DESIGN SESSIONS &amp; SPAWNING RESEARCH — WORKING REFERENCE, NOT FINAL SPEC — NUMBERS ARE STARTING VALUES, NOT PLAYTESTED</footer>
+
+<script>
+  var waveData = [
+    [40,0,2,0,"Infantry"],
+    [55,0,2,0,"Tank introduced"],
+    [70,0,3,0,"Stronger ground pressure"],
+    [85,0,3,0,"SAM introduced"],
+    [100,0,3,0,"Radar + combined ground combat"],
+    [100,30,3,1,"Air enemy introduced"],
+    [115,45,3,1,"Air + Tank + Infantry"],
+    [130,60,4,2,"Air + Tank + SAM"],
+    [150,75,4,2,"Highest combined pressure"],
+    [50,25,2,1,"Archon Heavy Gunship boss"]
+  ];
+  var maxGround = 150, maxAir = 75;
+
+  var waveSlider = document.getElementById('wave-slider');
+  function paintWave(w){
+    var d = waveData[w-1];
+    document.getElementById('wave-badge').textContent = w + ' / 10';
+    document.getElementById('ground-val').textContent = d[0];
+    document.getElementById('air-val').textContent = d[1];
+    document.getElementById('ground-fill').style.width = (d[0]/maxGround*100) + '%';
+    document.getElementById('air-fill').style.width = (d[1]/maxAir*100) + '%';
+    document.getElementById('ground-slots').textContent = d[2];
+    document.getElementById('air-slots').textContent = d[3];
+    document.getElementById('wave-intro').textContent = d[4];
+  }
+  waveSlider.addEventListener('input', function(){ paintWave(parseInt(waveSlider.value,10)); });
+  paintWave(1);
+
+  var tl = document.getElementById('timeline');
+  waveData.forEach(function(d, i){
+    var wrap = document.createElement('div');
+    wrap.className = 'tl-wave' + (i===9 ? ' is-boss' : '');
+    var bar = document.createElement('div');
+    bar.className = 'tl-bar';
+    var g = document.createElement('div');
+    g.style.height = Math.round((d[0]/maxGround)*54) + 'px';
+    g.style.width = '100%';
+    g.style.background = 'var(--amber)';
+    var a = document.createElement('div');
+    a.style.height = Math.round((d[1]/maxAir)*54) + 'px';
+    a.style.width = '100%';
+    a.style.background = 'var(--coral)';
+    bar.appendChild(g); bar.appendChild(a);
+    var num = document.createElement('div');
+    num.className = 'tl-num';
+    num.textContent = i+1;
+    wrap.appendChild(bar); wrap.appendChild(num);
+    tl.appendChild(wrap);
+  });
+
+  var bossSlider = document.getElementById('boss-slider');
+  function paintBoss(hp){
+    document.getElementById('boss-hp-fill').style.width = hp + '%';
+    var label = document.getElementById('boss-phase-label');
+    var desc = document.getElementById('boss-desc');
+    var core = document.getElementById('boss-core');
+    var sl = document.getElementById('smoke-left');
+    var sr = document.getElementById('smoke-right');
+    var sp = document.getElementById('sparks');
+    if(hp > 66){
+      label.textContent = 'PHASE 1 — CLEAN HULL, PULSING CORE';
+      label.style.color = 'var(--cyan)';
+      desc.textContent = 'Orbits and fires sustained chin-cannon barrages while calling in escort Hunter helicopters.';
+      core.setAttribute('fill','#3DD6E8');
+      sl.setAttribute('opacity','0'); sr.setAttribute('opacity','0'); sp.setAttribute('opacity','0');
+    } else if(hp > 33){
+      label.textContent = 'PHASE 2 — LEFT ENGINE BURNING';
+      label.style.color = 'var(--coral-lt)';
+      desc.textContent = 'Left engine catches fire and spews smoke. Increased flight speed, 4-rocket spread salvos.';
+      core.setAttribute('fill','#D85A30');
+      sl.setAttribute('opacity','1'); sr.setAttribute('opacity','0'); sp.setAttribute('opacity','0');
+    } else {
+      label.textContent = 'PHASE 3 — ENRAGED, CRITICAL DAMAGE';
+      label.style.color = 'var(--danger)';
+      desc.textContent = 'Both engines burn fiercely. Maximum aggression — rapid cannon bursts and continuous missile barrages.';
+      core.setAttribute('fill','#E24B4A');
+      sl.setAttribute('opacity','1'); sr.setAttribute('opacity','1'); sp.setAttribute('opacity','1');
+    }
+  }
+  bossSlider.addEventListener('input', function(){ paintBoss(parseInt(bossSlider.value,10)); });
+  paintBoss(100);
+
+  var filterBtns = document.querySelectorAll('.filter-btn');
+  var upgradeRows = document.querySelectorAll('#upgrade-table tr[data-slot]');
+  filterBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      filterBtns.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      var f = btn.getAttribute('data-filter');
+      upgradeRows.forEach(function(row){
+        row.classList.toggle('hidden', f !== 'all' && row.getAttribute('data-slot') !== f);
+      });
+    });
+  });
+
+  document.querySelectorAll('.step-item input').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      cb.closest('.step-item').classList.toggle('done', cb.checked);
+    });
+  });
+</script>
+</body>
+</html>
