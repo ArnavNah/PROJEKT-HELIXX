@@ -14,6 +14,8 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 @export var thrust_multiplier := 2.2
 @export var counter_thrust := 1.5
 @export var stop_drag_multiplier := 3.0
+## Extra release drag near hover, where proportional braking would otherwise trail off.
+@export_range(1.0, 3.0, 0.1) var near_hover_drag_multiplier := 2.0
 ## Ignore gentle contact and tangential motion along a wall.
 @export_range(1, 40, 1, "suffix:m/s") var impact_threshold := 10.0
 ## How quickly the rotor thrust responds to changes in stick direction.
@@ -37,17 +39,19 @@ const HybridCamera := preload("res://scenes/camera/hybrid_camera_controller.gd")
 ## Nose-down angle at steady forward cruise.
 @export_range(0, 0.52, 0.005, "radians_as_degrees") var speed_pitch := deg_to_rad(10.0)
 ## Extra nose-down pitch while building forward speed.
-@export_range(0, 0.52, 0.005, "radians_as_degrees") var acceleration_pitch := 0.42
+@export_range(0, 0.52, 0.005, "radians_as_degrees") var acceleration_pitch := deg_to_rad(19.0)
+## Nose-up angle while backing up.
+@export_range(0, 0.52, 0.005, "radians_as_degrees") var reverse_pitch := deg_to_rad(8.0)
 ## Nose-up flare while slowing down.
-@export_range(0, 0.52, 0.005, "radians_as_degrees") var hybrid_braking_pitch := 0.21
-@export var acceleration_bank := 0.32
+@export_range(0, 0.52, 0.005, "radians_as_degrees") var hybrid_braking_pitch := deg_to_rad(11.0)
+@export var acceleration_bank := deg_to_rad(17.0)
 @export_range(0.1, 10, 0.1, "suffix:rad/s") var turn_rate_scale := 2.5
-@export var moving_bank := 0.22
-@export var combined_tilt_cap := 0.52
+@export var moving_bank := deg_to_rad(16.0)
+@export var combined_tilt_cap := deg_to_rad(32.0)
 @export var tilt_amount := 1.0
-@export_range(1, 30, 0.5, "suffix:1/s") var hybrid_pitch_response := 13.0
+@export_range(1, 30, 0.5, "suffix:1/s") var hybrid_pitch_response := 16.0
 ## Critically damped roll. Higher values reach the requested bank sooner.
-@export_range(1, 30, 0.5, "suffix:1/s") var hybrid_roll_response := 12.0
+@export_range(1, 30, 0.5, "suffix:1/s") var hybrid_roll_response := 15.0
 @export var bob_rate := 2.2
 @export var bob_height := 0.07
 @export_subgroup("Idle Hover")
@@ -224,9 +228,19 @@ func _fly_hybrid(delta: float) -> void:
 	var opposition := clampf(-direction.dot(horizontal) / effective_max_speed, 0.0, 1.0)
 	var demand := direction * thrust * lerpf(1.0, counter_thrust, opposition)
 	var resistance := drag if moving else drag * stop_drag_multiplier
+	if not moving:
+		var coast := smoothstep(0.0, 0.35, horizontal.length() / effective_max_speed)
+		resistance *= lerpf(near_hover_drag_multiplier, 1.0, coast)
 	var requested := (demand - horizontal * resistance).limit_length(braking_limit)
 	_flight_acceleration = _flight_acceleration.lerp(requested, 1.0 - exp(-thrust_response * delta))
 	var next_velocity := horizontal + _flight_acceleration * delta
+	if moving:
+		# The thrust cap can mask counter-thrust. Bleed off only sideways or opposing
+		# momentum, keeping forward carry and the new thrust intact.
+		var axis := direction.normalized()
+		var carry := horizontal - axis * maxf(horizontal.dot(axis), 0.0)
+		var steer_drag := drag * maxf(counter_thrust - 1.0, 0.0) * direction.length()
+		next_velocity -= carry.limit_length(effective_max_speed) * (1.0 - exp(-steer_drag * delta))
 	if not moving and (next_velocity.length() < stop_threshold or next_velocity.dot(horizontal) <= 0.0):
 		horizontal = Vector3.ZERO
 		_flight_acceleration = Vector3.ZERO
@@ -354,7 +368,10 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 	var travel := clampf(forward_speed / hybrid_max_speed, -1.0, 1.0)
 	var longitudinal := force.dot(forward)
 	var pitch := -travel * speed_pitch
-	if longitudinal >= 0.0:
+	if travel < 0.0:
+		# Reverse thrust gives way to reverse speed. Braking out of reverse levels the nose.
+		pitch = reverse_pitch * minf(-travel + maxf(-longitudinal, 0.0), 1.0)
+	elif longitudinal >= 0.0:
 		pitch -= longitudinal * acceleration_pitch
 	else:
 		# Fade the braking flare near hover so a short tap doesn't rock the nose back.
@@ -371,20 +388,20 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 		slip = horizontal.normalized().dot(right) * speed_ratio
 	var roll := 0.0
 	if moving:
-		roll = -force.dot(right) * acceleration_bank
-		roll += clampf(yaw_rate / turn_rate_scale, -1.0, 1.0) * moving_bank * speed_ratio
+		# Give sustained turns weight even when the lateral thrust has eased off.
+		var turn := clampf(yaw_rate / turn_rate_scale, -1.0, 1.0)
+		var turn_weight := speed_ratio * (2.0 - speed_ratio)
+		roll = -force.dot(right) * acceleration_bank * lerpf(0.8, 1.0, speed_ratio)
+		roll += turn * moving_bank * turn_weight
 		roll -= slip * drift_bank_boost
-	var target := Vector2(pitch, roll).limit_length(combined_tilt_cap) * tilt_amount
+	var target := (Vector2(pitch, roll) * tilt_amount).limit_length(combined_tilt_cap)
 	if not flight_animation_enabled:
 		target = Vector2.ZERO
 	# Preserve pitch and roll velocity across thrust changes with independent damped springs.
-	# Ease out of a bank more slowly than we commit to a turn.
-	var roll_rate := hybrid_roll_response
-	if is_zero_approx(target.y) or (target.y * _visual_tilt.y > 0.0 and absf(target.y) < absf(_visual_tilt.y)):
-		roll_rate *= 0.70
-	elif target.y * _visual_tilt.y < 0.0:
-		roll_rate *= 0.85
-	var response := Vector2(hybrid_pitch_response, roll_rate)
+	var response := Vector2(
+		_tilt_rate(hybrid_pitch_response, _visual_tilt.x, target.x),
+		_tilt_rate(hybrid_roll_response, _visual_tilt.y, target.y)
+	)
 	var error := _visual_tilt - target
 	var slope := _tilt_velocity + response * error
 	var decay := Vector2(exp(-response.x * delta), exp(-response.y * delta))
@@ -398,7 +415,7 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 	var progress := _roll_elapsed / jink_roll_time
 	var barrel := _roll_sign * TAU * smoothstep(0.0, 1.0, progress)
 	var rolling := _roll_sign != 0.0 and progress < 1.0
-	var angles := _visual_tilt + _update_hover(moving or rolling, delta)
+	var angles := (_visual_tilt + _update_hover(moving or rolling, delta)).limit_length(combined_tilt_cap)
 	var ordinary := Basis.from_euler(Vector3(angles.x, 0.0, angles.y))
 	_visual_root.basis = _visual_rest_basis * ordinary * Basis(Vector3.BACK, barrel)
 	var jink := sin(PI * progress) if _roll_sign != 0.0 else 0.0
@@ -406,6 +423,14 @@ func _update_hybrid_visuals(horizontal: Vector3, yaw_rate: float, moving: bool, 
 	var drift := smoothstep(0.18, 0.55, absf(slip)) * smoothstep(0.4, 0.85, speed_ratio)
 	_trails.advance(delta, _visual_root.global_transform, maxf(jink, maxf(bank * 0.55, drift * 0.85)))
 	_show_debug("Hybrid Arcade", angles * (180.0 / PI), rad_to_deg(yaw_rate))
+
+
+func _tilt_rate(rate: float, current: float, target: float) -> float:
+	if current * target < 0.0:
+		return rate * 0.90
+	if absf(target) < absf(current):
+		return rate * 0.75
+	return rate
 
 
 func _update_hover(maneuvering: bool, delta: float) -> Vector2:

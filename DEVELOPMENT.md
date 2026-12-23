@@ -2,6 +2,14 @@
 
 ## Current milestone
 
+**Phase 2A Polish · Step 2 — Hybrid Arcade movement.** Release drag now ramps from 3× to 6× below 35% cruise at default F3 braking (new Inspector multiplier 2×). The existing 1.5× counter-thrust also damps sideways and opposing momentum, up to 0.88/s at full input under normal conditions. Forward carry, 40 m/s cruise, 32 m/s² acceleration setting and saved tuning are unchanged.
+
+Source and diff review only. Owner playtest pending. Above ground effect, check the estimated 1.25 s to 36 m/s and target 0.5–0.7 s from cruise to near-hover. Compare release, 90° turns and full reversal, then check hover, low flight, climb, descent and jink.
+
+**Phase 2A Polish · Step 1 — Helicopter flight animation.** Hybrid Arcade only. Experimental VisualRoot defaults use 19° acceleration pitch, 10° cruise, 8° reverse, 11° braking flare, 17° lateral bank, 16° turn bank and a 32° combined limit before jink. The existing spring responds at 16/s for pitch and 15/s for roll, with 75% response on recovery and 90% on reversals. Reverse braking levels the nose. Turn bank builds earlier with speed.
+
+Source and diff reviewed only. Owner playtest pending. Saved F3 tuning overrides defaults. Reset **Forward lean** and **Banking** separately to preview without saving. Check acceleration, cruise, forward and reverse stops, sustained and opposite turns, climb, dive and jink.
+
 **Phase 2A Maintenance & Safe Cleanup.** Implemented and inspected via source, diff, reference checks, and Godot 4.8 MCP scan/reload (zero new editor errors). Owner playtest pending.
 
 - **Combat Bench lock cleanup & pacing guards:** [FlightControls](scenes/camera/flight_controls.gd) now discovers `WeaponHardpoint` nodes via GDScript `is WeaponHardpoint` instead of `find_children(..., "WeaponHardpoint")` (which only matches native engine classes), releases all hardpoint locks and feedback lock slots **before** detaching benchmark drones, and guards `_pacing_summary()` / duration divisions against empty or zero-duration samples. [GunFeedback](scenes/combat/gun_feedback.gd) adds `clear_locks()` and guards `get_global_transform_interpolated()` with `is_inside_tree()` and `is_targetable()`.
